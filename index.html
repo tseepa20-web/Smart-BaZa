@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Смарт База — База • Чат • Ремонт</title>
+  <meta name="theme-color" content="#0d0d0f" />
+  <style>
+    :root {
+      --bg: #0b0b0d;
+      --bg-card: #151519;
+      --bg-elev: #1e1e24;
+      --bg-input: #111115;
+      --border: #2a2a33;
+      --red: #e5252b;
+      --red-hover: #ff333a;
+      --red-soft: rgba(229, 37, 43, 0.14);
+      --text: #f4f4f6;
+      --muted: #9898a6;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.15);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 15px; line-height: 1.45; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    img { max-width: 100%; display: block; }
+
+    .hidden { display: none !important; }
+
+    /* Brand Logo */
+    .brand-logo { display: flex; align-items: center; gap: 11px; }
+    .brand-logo svg { flex-shrink: 0; }
+    .brand-text-wrap { display: flex; flex-direction: column; line-height: 1.08; }
+    .brand-title { font-weight: 800; font-size: 17px; letter-spacing: 0.2px; color: #fff; }
+    .brand-title span { color: var(--red); }
+    .brand-sub { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; margin-top: 3px; display: flex; flex-direction: column; gap: 1px; }
+    .brand-sub-inline { flex-direction: row; gap: 6px; }
+
+    /* Auth / Status Screens */
+    .center-screen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      background: radial-gradient(circle at top right, rgba(229, 37, 43, 0.16), transparent 45%), var(--bg);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 22px;
+      box-shadow: var(--shadow);
+    }
+    .auth-head { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 22px; gap: 10px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-input); padding: 4px; border-radius: 12px; margin-bottom: 18px; border: 1px solid var(--border); }
+    .auth-tab { padding: 9px; border-radius: 9px; font-weight: 600; color: var(--muted); transition: .2s; }
+    .auth-tab.active { background: var(--red); color: #fff; }
+
+    /* Forms */
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--red); }
+    .textarea { resize: vertical; min-height: 76px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      transition: .18s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-primary:hover { background: var(--red-hover); }
+    .btn-secondary { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: #444452; }
+    .btn-success { background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+    .btn-danger { background: var(--red-soft); color: #ff5b60; border: 1px solid rgba(229,37,43,0.35); }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    /* App Layout */
+    .app-shell { display: flex; min-height: 100dvh; }
+    .sidebar {
+      width: 256px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 30;
+    }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; flex: 1; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: left;
+      transition: .18s;
+      position: relative;
+    }
+    .nav-btn:hover { background: var(--bg-elev); color: var(--text); }
+    .nav-btn.active { background: var(--red-soft); color: #fff; border: 1px solid rgba(229,37,43,0.35); }
+    .nav-btn.admin-btn { background: var(--red); color: #fff; margin-top: 8px; }
+    .nav-btn.admin-btn:hover { background: var(--red-hover); }
+    .nav-btn.admin-btn.active { box-shadow: 0 0 0 2px #fff inset; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--red);
+      color: #fff;
+      margin-left: auto;
+    }
+    .badge-white { background: #fff; color: var(--red); }
+
+    .sidebar-user {
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--red-soft);
+      border: 1px solid rgba(229,37,43,0.45);
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+    }
+
+    .main {
+      flex: 1;
+      margin-left: 256px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(15, 15, 19, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .content { padding: 22px 24px 32px; max-width: 1120px; width: 100%; margin: 0 auto; flex: 1; }
+
+    /* Bottom Nav (Mobile) */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 30;
+      background: rgba(18, 18, 22, 0.97);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      justify-content: space-around;
+    }
+    .bnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 5px 8px;
+      border-radius: 10px;
+      position: relative;
+      min-width: 56px;
+    }
+    .bnav-btn.active { color: var(--red); }
+    .bnav-btn .bnav-icon { font-size: 19px; line-height: 1; }
+    .bnav-btn .dot-badge {
+      position: absolute;
+      top: 2px;
+      right: 8px;
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    /* Section Headers & Toolbar */
+    .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .page-title { font-size: 22px; font-weight: 800; }
+    .page-sub { font-size: 13px; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .toolbar .input { flex: 1; min-width: 180px; }
+    .toolbar .select { width: auto; min-width: 145px; }
+
+    /* Cards & Grids */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .stat-val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .stat-lbl { font-size: 12px; color: var(--muted); }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .item-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color .18s;
+    }
+    .item-card:hover { border-color: #3a3a47; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .item-title { font-weight: 700; font-size: 16px; }
+    .item-meta { font-size: 13px; color: var(--muted); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-red { background: var(--red-soft); color: #ff5b60; }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-blue { background: var(--blue-soft); color: #60a5fa; }
+    .pill-gray { background: var(--bg-elev); color: var(--muted); }
+
+    .tracker-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+    }
+    .tracker-box.on { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.08); }
+
+    /* Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      margin-bottom: 13px;
+    }
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      background: #2f2f3a;
+      border-radius: 999px;
+      transition: .2s;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: .2s;
+    }
+    .switch.on { background: var(--green); }
+    .switch.on::after { left: 23px; }
+
+    .card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.05); }
+
+    /* Subtabs */
+    .subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .subtab {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .subtab.active { background: var(--red); border-color: var(--red); color: #fff; }
+
+    /* Messenger */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 14px;
+      height: calc(100dvh - 130px);
+      min-height: 480px;
+    }
+    .chat-list-panel, .chat-room-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-list-head { padding: 13px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .chat-list-scroll { overflow-y: auto; flex: 1; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .chat-section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); padding: 6px 8px 2px; font-weight: 700; }
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      text-align: left;
+      width: 100%;
+      transition: .16s;
+      border: 1px solid transparent;
+    }
+    .chat-item:hover { background: var(--bg-elev); }
+    .chat-item.active { background: var(--red-soft); border-color: rgba(229,37,43,0.4); }
+    .chat-item.pinned { background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.25); }
+    .chat-item.pinned.active { background: var(--red-soft); border-color: var(--red); }
+    .chat-item-info { min-width: 0; flex: 1; }
+    .chat-item-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-item-preview { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .chat-room-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+    .msg-author { font-size: 11px; color: var(--muted); margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .msg-bubble {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 10px 13px;
+      border-radius: 14px;
+      word-break: break-word;
+    }
+    .msg-row.mine .msg-bubble { background: #2a1316; border-color: rgba(229,37,43,0.45); }
+    .msg-img { border-radius: 10px; max-height: 240px; object-fit: cover; margin-bottom: 6px; cursor: zoom-in; }
+    .msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: right; }
+
+    .chat-preview-bar {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .chat-preview-bar img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+
+    .chat-input-bar {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+    }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Modal & Lightbox */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-title { font-size: 18px; font-weight: 800; }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0,0,0,0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox img { max-width: 95vw; max-height: 90dvh; border-radius: 10px; }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: #202028;
+      color: #fff;
+      border: 1px solid var(--red);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      color: var(--muted);
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding-bottom: 72px; }
+      .mobile-header { display: flex; }
+      .bottom-nav { display: flex; }
+      .content { padding: 14px 12px 24px; }
+      .chat-layout { grid-template-columns: 1fr; height: calc(100dvh - 150px); }
+      .chat-layout.in-room .chat-list-panel { display: none; }
+      .chat-layout:not(.in-room) .chat-room-panel { display: none; }
+    }
+    @media (min-width: 861px) {
+      .mobile-back-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="center-screen hidden">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="brand-logo" style="justify-content:center;">
+          <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="16" fill="#18181f" stroke="#e5252b" stroke-width="2.5"/>
+            <circle cx="19" cy="43" r="9" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="45" cy="43" r="9" stroke="#ffffff" stroke-width="3"/>
+            <path d="M19 43L28 26H40L45 43M28 26L34 43H19M24 21H32M39 20H44L41 26" stroke="#e5252b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M33 13L29 21H34L31 28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="brand-text-wrap" style="text-align:left;">
+            <div class="brand-title" style="font-size:22px;">Смарт <span>База</span></div>
+            <div class="brand-sub">
+              <span>База</span>
+              <span>Чат</span>
+              <span>Ремонт</span>
+            </div>
+          </div>
+        </div>
+        <p style="font-size:13px;color:var(--muted);">Закрытая платформа для мастеров и сервисов электротранспорта</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLoginBtn" onclick="switchAuthTab('login')">Вход</button>
+        <button class="auth-tab" id="tabRegBtn" onclick="switchAuthTab('register')">Регистрация</button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label>Логин или Email</label>
+          <input class="input" id="loginUser" required placeholder="Например: admin" />
+        </div>
+        <div class="field">
+          <label>Пароль</label>
+          <input class="input" id="loginPass" type="password" required placeholder="••••••••" />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Войти в Смарт Базу</button>
+        <p style="font-size:12px;color:var(--muted);margin-top:12px;text-align:center;">
+          Первый созданный аккаунт автоматически становится <b>Администратором</b>.
+        </p>
+      </form>
+
+      <form id="regForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="field">
+          <label>Ваше имя</label>
+          <input class="input" id="regName" required placeholder="Например: Алексей" />
+        </div>
+        <div class="field">
+          <label>Название вашего сервиса *</label>
+          <input class="input" id="regService" required placeholder="Например: Смарт Сервис" />
+        </div>
+        <div class="field">
+          <label>Логин или Email</label>
+          <input class="input" id="regUser" required placeholder="Например: alex_master" />
+        </div>
+        <div class="field">
+          <label>Пароль</label>
+          <input class="input" id="regPass" type="password" required minlength="4" placeholder="Минимум 4 символа" />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Отправить заявку</button>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px;text-align:center;">
+          Заявка поступит администратору на одобрение.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- PENDING / REJECTED / BANNED SCREEN -->
+  <div id="gateScreen" class="center-screen hidden">
+    <div class="auth-card" style="text-align:center;">
+      <div id="gateIcon" style="font-size:48px;margin-bottom:10px;">⏳</div>
+      <h2 id="gateTitle" style="font-size:21px;font-weight:800;margin-bottom:8px;">Заявка на рассмотрении</h2>
+      <p id="gateDesc" style="color:var(--muted);font-size:14px;margin-bottom:18px;"></p>
+      <div id="gateExtra" style="margin-bottom:18px;"></div>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button class="btn btn-secondary" onclick="refreshCurrentSession()">Обновить статус</button>
+        <button class="btn btn-danger" onclick="logout()">Выйти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-logo">
+        <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="14" fill="#18181f" stroke="#e5252b" stroke-width="2.5"/>
+          <circle cx="19" cy="43" r="9" stroke="#ffffff" stroke-width="3"/>
+          <circle cx="45" cy="43" r="9" stroke="#ffffff" stroke-width="3"/>
+          <path d="M19 43L28 26H40L45 43M28 26L34 43H19M24 21H32M39 20H44L41 26" stroke="#e5252b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M33 13L29 21H34L31 28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-text-wrap">
+          <div class="brand-title">Смарт <span>База</span></div>
+          <div class="brand-sub">
+            <span>База</span>
+            <span>Чат</span>
+            <span>Ремонт</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-tab="bikes" onclick="setTab('bikes')">🚲 <span>Мои велосипеды</span></button>
+        <button class="nav-btn" data-tab="batteries" onclick="setTab('batteries')">🔋 <span>АКБ</span></button>
+        <button class="nav-btn" data-tab="chats" onclick="setTab('chats')">💬 <span>Чаты</span></button>
+        <button class="nav-btn" data-tab="friends" onclick="setTab('friends')">🤝 <span>Коллеги</span> <span id="sideFriendsBadge" class="badge hidden">0</span></button>
+        <button class="nav-btn" data-tab="profile" onclick="setTab('profile')">⚙️ <span>Профиль</span></button>
+        <button class="nav-btn admin-btn hidden" id="sideAdminBtn" data-tab="admin" onclick="setTab('admin')">🛡️ <span>Админ-панель</span> <span id="sideAdminBadge" class="badge badge-white hidden">0</span></button>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="avatar" id="sideAvatar">М</div>
+        <div style="min-width:0;flex:1;">
+          <div id="sideUserName" style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div id="sideUserService" style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        </div>
+        <button class="icon-btn" title="Выйти" onclick="logout()" style="width:34px;height:34px;font-size:15px;">🚪</button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main">
+      <!-- Mobile Header -->
+      <header class="mobile-header">
+        <div class="brand-logo">
+          <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+            <rect width="64" height="64" rx="14" fill="#18181f" stroke="#e5252b" stroke-width="2.5"/>
+            <circle cx="19" cy="43" r="9" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="45" cy="43" r="9" stroke="#ffffff" stroke-width="3"/>
+            <path d="M19 43L28 26H40L45 43M28 26L34 43H19M24 21H32M39 20H44L41 26" stroke="#e5252b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M33 13L29 21H34L31 28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="brand-text-wrap">
+            <div class="brand-title" style="font-size:15px;">Смарт <span>База</span></div>
+            <div class="brand-sub brand-sub-inline"><span>База</span><span>•</span><span>Чат</span><span>•</span><span>Ремонт</span></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="mobAdminBtn" class="btn btn-primary btn-sm hidden" onclick="setTab('admin')">🛡️ Админ <span id="mobAdminBadge" class="badge badge-white hidden" style="margin-left:4px;">0</span></button>
+          <button class="icon-btn" onclick="setTab('profile')" style="width:34px;height:34px;font-size:15px;">⚙️</button>
+        </div>
+      </header>
+
+      <main class="content" id="mainContent"></main>
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="bnav-btn active" data-tab="bikes" onclick="setTab('bikes')"><span class="bnav-icon">🚲</span><span>Велосипеды</span></button>
+      <button class="bnav-btn" data-tab="batteries" onclick="setTab('batteries')"><span class="bnav-icon">🔋</span><span>АКБ</span></button>
+      <button class="bnav-btn" data-tab="chats" onclick="setTab('chats')"><span class="bnav-icon">💬</span><span>Чаты</span></button>
+      <button class="bnav-btn" data-tab="friends" onclick="setTab('friends')"><span class="bnav-icon">🤝</span><span>Коллеги</span><span id="mobFriendsBadge" class="dot-badge hidden">0</span></button>
+      <button class="bnav-btn" data-tab="profile" onclick="setTab('profile')"><span class="bnav-icon">⚙️</span><span>Профиль</span></button>
+    </nav>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">Заголовок</div>
+        <button class="icon-btn" style="width:32px;height:32px;font-size:15px;" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="lightbox hidden" onclick="this.classList.add('hidden')">
+    <img id="lightboxImg" src="" alt="Фото" />
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /*
+     * ============================================================
+     * СМАРТ БАЗА — ХРАНИЛИЩЕ ДАННЫХ
+     * По умолчанию данные сохраняются локально в браузере (localStorage),
+     * чтобы приложение сразу работало на GitHub Pages без настройки сервера.
+     * Для синхронизации между разными телефонами можно подключить
+     * Supabase или Firebase Firestore.
+     * ============================================================
+     */
+    const STORAGE_KEY = 'smart_baza_db_v3';
+    const SESSION_KEY = 'smart_baza_session_v3';
+
+    function defaultDB() {
+      return {
+        users: [],
+        bikes: [],
+        batteries: [],
+        friendRequests: [], // { id, fromId, toId, status: 'pending'|'accepted' }
+        messages: [] // { id, chatKey, senderId, text, image, createdAt }
+      };
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultDB();
+        const parsed = JSON.parse(raw);
+        return {
+          users: parsed.users || [],
+          bikes: parsed.bikes || [],
+          batteries: parsed.batteries || [],
+          friendRequests: parsed.friendRequests || [],
+          messages: parsed.messages || []
+        };
+      } catch {
+        return defaultDB();
+      }
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    let db = loadDB();
+    let currentUserId = localStorage.getItem(SESSION_KEY) || null;
+    let activeTab = 'bikes';
+    let friendsSubtab = 'friends';
+    let adminSubtab = 'requests';
+    let adminSelectedOwnerId = '';
+    let activeChatKey = 'my_chat';
+    let chatMobileInRoom = false;
+    let pendingImageData = null;
+
+    // Filters
+    let bikeSearch = '';
+    let bikeStatusFilter = 'all';
+    let bikeTrackerFilter = 'all';
+    let batSearch = '';
+    let batTrackerFilter = 'all';
+    let friendSearch = '';
+
+    function uid(prefix = 'id') {
+      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getUser(id) {
+      return db.users.find(u => u.id === id) || null;
+    }
+
+    function currentUser() {
+      return getUser(currentUserId);
+    }
+
+    function checkAndClearExpiredBan(user) {
+      if (!user || !user.ban) return false;
+      if (user.ban.permanent) return true;
+      if (Date.now() >= user.ban.until) {
+        user.ban = null;
+        saveDB(db);
+        return false;
+      }
+      return true;
+    }
+
+    function formatRemaining(ms) {
+      if (ms <= 0) return '0 мин';
+      const totalMin = Math.ceil(ms / 60000);
+      const d = Math.floor(totalMin / 1440);
+      const h = Math.floor((totalMin % 1440) / 60);
+      const m = totalMin % 60;
+      const parts = [];
+      if (d) parts.push(d + ' д');
+      if (h) parts.push(h + ' ч');
+      if (m || !parts.length) parts.push(m + ' мин');
+      return parts.join(' ');
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /* ================= AUTH ================= */
+    function switchAuthTab(mode) {
+      document.getElementById('tabLoginBtn').classList.toggle('active', mode === 'login');
+      document.getElementById('tabRegBtn').classList.toggle('active', mode === 'register');
+      document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('regForm').classList.toggle('hidden', mode !== 'register');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const login = document.getElementById('loginUser').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      const user = db.users.find(u => u.login.toLowerCase() === login && u.password === pass);
+      if (!user) return toast('Неверный логин или пароль');
+      currentUserId = user.id;
+      localStorage.setItem(SESSION_KEY, user.id);
+      renderApp();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const serviceName = document.getElementById('regService').value.trim();
+      const login = document.getElementById('regUser').value.trim();
+      const password = document.getElementById('regPass').value;
+
+      if (db.users.some(u => u.login.toLowerCase() === login.toLowerCase())) {
+        return toast('Такой логин уже занят');
+      }
+
+      const isFirst = db.users.length === 0;
+      const newUser = {
+        id: uid('usr'),
+        name,
+        serviceName,
+        login,
+        password,
+        role: isFirst ? 'admin' : 'master',
+        status: isFirst ? 'approved' : 'pending',
+        ban: null,
+        createdAt: Date.now()
+      };
+      db.users.push(newUser);
+
+      // Welcome note in My Chat
+      db.messages.push({
+        id: uid('msg'),
+        chatKey: 'my_chat_' + newUser.id,
+        senderId: newUser.id,
+        text: 'Добро пожаловать в «Мой чат»! Здесь можно хранить личные заметки, номера маячков и фото.',
+        image: null,
+        createdAt: Date.now()
+      });
+
+      saveDB(db);
+      currentUserId = newUser.id;
+      localStorage.setItem(SESSION_KEY, newUser.id);
+      toast(isFirst ? 'Аккаунт администратора создан!' : 'Заявка отправлена администратору');
+      renderApp();
+    }
+
+    function logout() {
+      currentUserId = null;
+      localStorage.removeItem(SESSION_KEY);
+      renderApp();
+    }
+
+    function refreshCurrentSession() {
+      db = loadDB();
+      renderApp();
+      toast('Статус обновлён');
+    }
+
+    /* ================= RENDER SHELL ================= */
+    function renderApp() {
+      const authScreen = document.getElementById('authScreen');
+      const gateScreen = document.getElementById('gateScreen');
+      const appShell = document.getElementById('appShell');
+
+      const user = currentUser();
+      if (!user) {
+        authScreen.classList.remove('hidden');
+        gateScreen.classList.add('hidden');
+        appShell.classList.add('hidden');
+        return;
+      }
+
+      const isBanned = checkAndClearExpiredBan(user);
+      if (isBanned || user.status !== 'approved') {
+        authScreen.classList.add('hidden');
+        appShell.classList.add('hidden');
+        gateScreen.classList.remove('hidden');
+
+        const icon = document.getElementById('gateIcon');
+        const title = document.getElementById('gateTitle');
+        const desc = document.getElementById('gateDesc');
+        const extra = document.getElementById('gateExtra');
+
+        if (isBanned) {
+          icon.textContent = '🚫';
+          title.textContent = user.ban.permanent ? 'Аккаунт заблокирован навсегда' : 'Временная блокировка';
+          desc.textContent = 'Причина: ' + (user.ban.reason || 'Нарушение правил сервиса');
+          extra.innerHTML = user.ban.permanent
+            ? '<span class="pill pill-red">Вечный бан</span>'
+            : `<span class="pill pill-amber">Осталось: ${formatRemaining(user.ban.until - Date.now())}</span>`;
+        } else if (user.status === 'pending') {
+          icon.textContent = '⏳';
+          title.textContent = 'Заявка на рассмотрении';
+          desc.textContent = `Сервис «${user.serviceName}» ожидает подтверждения администратором.`;
+          extra.innerHTML = '<span class="pill pill-amber">Статус: Ожидание</span>';
+        } else {
+          icon.textContent = '❌';
+          title.textContent = 'Заявка отклонена';
+          desc.textContent = 'Администратор отклонил ваш запрос на доступ в Смарт Базу.';
+          extra.innerHTML = '<span class="pill pill-red">Доступ закрыт</span>';
+        }
+        return;
+      }
+
+      authScreen.classList.add('hidden');
+      gateScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+
+      // Sidebar user
+      document.getElementById('sideAvatar').textContent = (user.name || 'М').charAt(0).toUpperCase();
+      document.getElementById('sideUserName').textContent = user.name;
+      document.getElementById('sideUserService').textContent = user.serviceName + (user.role === 'admin' ? ' • Админ' : '');
+
+      // Badges
+      const pendingUsers = db.users.filter(u => u.status === 'pending').length;
+      const incomingFriends = db.friendRequests.filter(r => r.toId === user.id && r.status === 'pending').length;
+
+      const isAdmin = user.role === 'admin';
+      document.getElementById('sideAdminBtn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('mobAdminBtn').classList.toggle('hidden', !isAdmin);
+
+      toggleBadge('sideAdminBadge', pendingUsers);
+      toggleBadge('mobAdminBadge', pendingUsers);
+      toggleBadge('sideFriendsBadge', incomingFriends);
+      toggleBadge('mobFriendsBadge', incomingFriends);
+
+      // Active nav state
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+      });
+
+      renderTabContent();
+    }
+
+    function toggleBadge(id, count) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = count;
+      el.classList.toggle('hidden', count <= 0);
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      if (tab === 'chats') chatMobileInRoom = false;
+      renderApp();
+    }
+
+    function renderTabContent() {
+      const wrap = document.getElementById('mainContent');
+      if (activeTab === 'bikes') wrap.innerHTML = renderBikesView();
+      else if (activeTab === 'batteries') wrap.innerHTML = renderBatteriesView();
+      else if (activeTab === 'chats') {
+        wrap.innerHTML = renderChatsView();
+        scrollChatBottom();
+      }
+      else if (activeTab === 'friends') wrap.innerHTML = renderFriendsView();
+      else if (activeTab === 'profile') wrap.innerHTML = renderProfileView();
+      else if (activeTab === 'admin') wrap.innerHTML = renderAdminView();
+    }
+
+    /* ================= BIKES ================= */
+    const BIKE_STATUSES = ['Свободен', 'В аренде', 'В ремонте', 'На диагностике', 'Списан'];
+
+    function statusPillClass(st) {
+      if (st === 'Свободен' || st === 'Исправна') return 'pill-green';
+      if (st === 'В аренде' || st === 'В работе') return 'pill-blue';
+      if (st === 'В ремонте' || st === 'На диагностике' || st === 'На зарядке') return 'pill-amber';
+      return 'pill-red';
+    }
+
+    function renderBikesView(ownerIdOverride = null) {
+      const user = currentUser();
+      const targetOwnerId = ownerIdOverride || user.id;
+      const allBikes = db.bikes.filter(b => b.ownerId === targetOwnerId);
+
+      const filtered = allBikes.filter(b => {
+        const q = bikeSearch.toLowerCase();
+        const matchQ = !q || b.name.toLowerCase().includes(q) || (b.serial || '').toLowerCase().includes(q) || (b.trackerNumber || '').toLowerCase().includes(q);
+        const matchSt = bikeStatusFilter === 'all' || b.status === bikeStatusFilter;
+        const matchTr = bikeTrackerFilter === 'all' || (bikeTrackerFilter === 'yes' ? b.hasTracker : !b.hasTracker);
+        return matchQ && matchSt && matchTr;
+      });
+
+      const withTracker = allBikes.filter(b => b.hasTracker).length;
+
+      return `
+        ${!ownerIdOverride ? `
+          <div class="page-head">
+            <div>
+              <div class="page-title">Мои велосипеды</div>
+              <div class="page-sub">Личная база сервиса «${esc(user.serviceName)}»</div>
+            </div>
+            <button class="btn btn-primary" onclick="openBikeModal(null, '${targetOwnerId}')">+ Добавить велосипед</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-lbl">Всего велосипедов</div><div class="stat-val">${allBikes.length}</div></div>
+            <div class="stat-card"><div class="stat-lbl">С маячком</div><div class="stat-val" style="color:var(--green)">${withTracker}</div></div>
+            <div class="stat-card"><div class="stat-lbl">В ремонте</div><div class="stat-val" style="color:var(--amber)">${allBikes.filter(b => b.status === 'В ремонте').length}</div></div>
+          </div>
+        ` : `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+            <button class="btn btn-primary btn-sm" onclick="openBikeModal(null, '${targetOwnerId}')">+ Добавить велосипед мастеру</button>
+          </div>
+        `}
+
+        <div class="toolbar">
+          <input class="input" placeholder="Поиск по модели, номеру или маячку..." value="${esc(bikeSearch)}" oninput="bikeSearch=this.value;renderTabContent()" />
+          <select class="select" onchange="bikeStatusFilter=this.value;renderTabContent()">
+            <option value="all" ${bikeStatusFilter==='all'?'selected':''}>Все статусы</option>
+            ${BIKE_STATUSES.map(s => `<option value="${s}" ${bikeStatusFilter===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <select class="select" onchange="bikeTrackerFilter=this.value;renderTabContent()">
+            <option value="all" ${bikeTrackerFilter==='all'?'selected':''}>Маячок: все</option>
+            <option value="yes" ${bikeTrackerFilter==='yes'?'selected':''}>С маячком</option>
+            <option value="no" ${bikeTrackerFilter==='no'?'selected':''}>Без маячка</option>
+          </select>
+        </div>
+
+        ${filtered.length === 0 ? `<div class="empty-state">Велосипеды не найдены. Нажмите «+ Добавить велосипед».</div>` : `
+          <div class="cards-grid">
+            ${filtered.map(b => `
+              <div class="item-card">
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">${esc(b.name)}</div>
+                    <div class="item-meta">№ ${esc(b.serial || 'без номера')}</div>
+                  </div>
+                  <span class="pill ${statusPillClass(b.status)}">${esc(b.status)}</span>
+                </div>
+
+                <div class="tracker-box ${b.hasTracker ? 'on' : ''}">
+                  <div>
+                    <div style="font-weight:700;">📡 Маячок: ${b.hasTracker ? 'Установлен' : 'Нет'}</div>
+                    ${b.hasTracker ? `<div style="font-size:12px;color:var(--green);">Номер: ${esc(b.trackerNumber || 'не указан')}</div>` : ''}
+                  </div>
+                  <button class="switch ${b.hasTracker ? 'on' : ''}" title="Переключить маячок" onclick="toggleBikeTracker('${b.id}')"></button>
+                </div>
+
+                ${b.notes ? `<div class="item-meta" style="color:#d1d1dc;">${esc(b.notes)}</div>` : ''}
+
+                <div class="card-actions">
+                  <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openBikeModal('${b.id}', '${targetOwnerId}')">✏️ Редактировать</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteBike('${b.id}')">🗑️</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function openBikeModal(bikeId, ownerId) {
+      const b = bikeId ? db.bikes.find(x => x.id === bikeId) : null;
+      document.getElementById('modalTitle').textContent = b ? 'Редактировать велосипед' : 'Новый велосипед';
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="saveBike(event, '${bikeId || ''}', '${ownerId}')">
+          <div class="field">
+            <label>Модель / Название *</label>
+            <input class="input" id="mBikeName" required value="${esc(b ? b.name : '')}" placeholder="Например: Kugoo Kirin V3 Pro" />
+          </div>
+          <div class="field">
+            <label>Инвентарный / Серийный номер</label>
+            <input class="input" id="mBikeSerial" value="${esc(b ? b.serial : '')}" placeholder="Например: #14 или рама" />
+          </div>
+          <div class="field">
+            <label>Статус</label>
+            <select class="select" id="mBikeStatus">
+              ${BIKE_STATUSES.map(s => `<option value="${s}" ${(b ? b.status : 'Свободен') === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="switch-row">
+            <div>
+              <div style="font-weight:700;font-size:14px;">📡 Есть GPS-маячок</div>
+              <div style="font-size:12px;color:var(--muted);">Отметьте, если в велосипеде стоит маячок</div>
+            </div>
+            <button type="button" id="mBikeTrackerSwitch" class="switch ${b && b.hasTracker ? 'on' : ''}" onclick="toggleModalTracker('mBikeTrackerSwitch','mBikeTrackerWrap')"></button>
+          </div>
+          <div class="field ${b && b.hasTracker ? '' : 'hidden'}" id="mBikeTrackerWrap">
+            <label>Номер маячка</label>
+            <input class="input" id="mBikeTrackerNum" value="${esc(b ? b.trackerNumber : '')}" placeholder="Например: GPS-7741 / +7..." />
+          </div>
+          <div class="field">
+            <label>Заметки</label>
+            <textarea class="textarea" id="mBikeNotes" placeholder="Контроллер, пробег, нюансы...">${esc(b ? b.notes : '')}</textarea>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Сохранить</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    function toggleModalTracker(switchId, wrapId) {
+      const sw = document.getElementById(switchId);
+      sw.classList.toggle('on');
+      document.getElementById(wrapId).classList.toggle('hidden', !sw.classList.contains('on'));
+    }
+
+    function saveBike(e, bikeId, ownerId) {
+      e.preventDefault();
+      const hasTracker = document.getElementById('mBikeTrackerSwitch').classList.contains('on');
+      const data = {
+        name: document.getElementById('mBikeName').value.trim(),
+        serial: document.getElementById('mBikeSerial').value.trim(),
+        status: document.getElementById('mBikeStatus').value,
+        hasTracker,
+        trackerNumber: hasTracker ? document.getElementById('mBikeTrackerNum').value.trim() : '',
+        notes: document.getElementById('mBikeNotes').value.trim()
+      };
+      if (bikeId) {
+        const idx = db.bikes.findIndex(x => x.id === bikeId);
+        if (idx !== -1) db.bikes[idx] = { ...db.bikes[idx], ...data };
+      } else {
+        db.bikes.unshift({ id: uid('bike'), ownerId, ...data, createdAt: Date.now() });
+      }
+      saveDB(db);
+      closeModal();
+      renderTabContent();
+      toast('Велосипед сохранён');
+    }
+
+    function toggleBikeTracker(id) {
+      const b = db.bikes.find(x => x.id === id);
+      if (!b) return;
+      b.hasTracker = !b.hasTracker;
+      if (b.hasTracker && !b.trackerNumber) {
+        const num = prompt('Введите номер маячка (можно оставить пустым):', '');
+        if (num !== null) b.trackerNumber = num.trim();
+      }
+      saveDB(db);
+      renderTabContent();
+    }
+
+    function deleteBike(id) {
+      if (!confirm('Удалить этот велосипед из базы?')) return;
+      db.bikes = db.bikes.filter(x => x.id !== id);
+      saveDB(db);
+      renderTabContent();
+      toast('Удалено');
+    }
+
+    /* ================= BATTERIES ================= */
+    const BAT_STATUSES = ['Исправна', 'В работе', 'На зарядке', 'В ремонте', 'Списана'];
+
+    function renderBatteriesView(ownerIdOverride = null) {
+      const user = currentUser();
+      const targetOwnerId = ownerIdOverride || user.id;
+      const allBats = db.batteries.filter(b => b.ownerId === targetOwnerId);
+      const ownerBikes = db.bikes.filter(b => b.ownerId === targetOwnerId);
+
+      const filtered = allBats.filter(b => {
+        const q = batSearch.toLowerCase();
+        const matchQ = !q || b.name.toLowerCase().includes(q) || (b.serial || '').toLowerCase().includes(q) || (b.trackerNumber || '').toLowerCase().includes(q);
+        const matchTr = batTrackerFilter === 'all' || (batTrackerFilter === 'yes' ? b.hasTracker : !b.hasTracker);
+        return matchQ && matchTr;
+      });
+
+      return `
+        ${!ownerIdOverride ? `
+          <div class="page-head">
+            <div>
+              <div class="page-title">Аккумуляторы (АКБ)</div>
+              <div class="page-sub">Учёт батарей, привязка к велосипедам и маячки</div>
+            </div>
+            <button class="btn btn-primary" onclick="openBatModal(null, '${targetOwnerId}')">+ Добавить АКБ</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-lbl">Всего АКБ</div><div class="stat-val">${allBats.length}</div></div>
+            <div class="stat-card"><div class="stat-lbl">АКБ с маячком</div><div class="stat-val" style="color:var(--green)">${allBats.filter(x => x.hasTracker).length}</div></div>
+            <div class="stat-card"><div class="stat-lbl">В ремонте</div><div class="stat-val" style="color:var(--amber)">${allBats.filter(x => x.status === 'В ремонте').length}</div></div>
+          </div>
+        ` : `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+            <button class="btn btn-primary btn-sm" onclick="openBatModal(null, '${targetOwnerId}')">+ Добавить АКБ мастеру</button>
+          </div>
+        `}
+
+        <div class="toolbar">
+          <input class="input" placeholder="Поиск АКБ по названию, номеру или маячку..." value="${esc(batSearch)}" oninput="batSearch=this.value;renderTabContent()" />
+          <select class="select" onchange="batTrackerFilter=this.value;renderTabContent()">
+            <option value="all" ${batTrackerFilter==='all'?'selected':''}>Маячок: все</option>
+            <option value="yes" ${batTrackerFilter==='yes'?'selected':''}>С маячком</option>
+            <option value="no" ${batTrackerFilter==='no'?'selected':''}>Без маячка</option>
+          </select>
+        </div>
+
+        ${filtered.length === 0 ? `<div class="empty-state">АКБ пока не добавлены.</div>` : `
+          <div class="cards-grid">
+            ${filtered.map(a => {
+              const bike = ownerBikes.find(bk => bk.id === a.bikeId);
+              return `
+                <div class="item-card">
+                  <div class="item-top">
+                    <div>
+                      <div class="item-title">🔋 ${esc(a.name)}</div>
+                      <div class="item-meta">№ ${esc(a.serial || 'б/н')} • ${esc(a.specs || 'характеристики не указаны')}</div>
+                    </div>
+                    <span class="pill ${statusPillClass(a.status)}">${esc(a.status)}</span>
+                  </div>
+
+                  ${bike ? `<div class="item-meta">🚲 Привязан к: <b style="color:#fff">${esc(bike.name)}</b></div>` : ''}
+
+                  <div class="tracker-box ${a.hasTracker ? 'on' : ''}">
+                    <div>
+                      <div style="font-weight:700;">📡 Маячок в АКБ: ${a.hasTracker ? 'Есть' : 'Нет'}</div>
+                      ${a.hasTracker ? `<div style="font-size:12px;color:var(--green);">Номер: ${esc(a.trackerNumber || 'не указан')}</div>` : ''}
+                    </div>
+                    <button class="switch ${a.hasTracker ? 'on' : ''}" onclick="toggleBatTracker('${a.id}')"></button>
+                  </div>
+
+                  <div class="card-actions">
+                    <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openBatModal('${a.id}', '${targetOwnerId}')">✏️ Редактировать</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteBat('${a.id}')">🗑️</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function openBatModal(batId, ownerId) {
+      const a = batId ? db.batteries.find(x => x.id === batId) : null;
+      const ownerBikes = db.bikes.filter(b => b.ownerId === ownerId);
+      document.getElementById('modalTitle').textContent = a ? 'Редактировать АКБ' : 'Новый аккумулятор';
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="saveBat(event, '${batId || ''}', '${ownerId}')">
+          <div class="field">
+            <label>Название / Модель АКБ *</label>
+            <input class="input" id="mBatName" required value="${esc(a ? a.name : '')}" placeholder="Например: АКБ 60V 21Ah" />
+          </div>
+          <div class="field">
+            <label>Серийный / Инвентарный номер</label>
+            <input class="input" id="mBatSerial" value="${esc(a ? a.serial : '')}" placeholder="Например: B-05" />
+          </div>
+          <div class="field">
+            <label>Характеристики (Вольтаж / Ач / BMS)</label>
+            <input class="input" id="mBatSpecs" value="${esc(a ? a.specs : '')}" placeholder="60V 25Ah Smart BMS" />
+          </div>
+          <div class="field">
+            <label>Статус</label>
+            <select class="select" id="mBatStatus">
+              ${BAT_STATUSES.map(s => `<option value="${s}" ${(a ? a.status : 'Исправна') === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Привязать к велосипеду</label>
+            <select class="select" id="mBatBike">
+              <option value="">— Не привязан —</option>
+              ${ownerBikes.map(bk => `<option value="${bk.id}" ${a && a.bikeId === bk.id ? 'selected' : ''}>${esc(bk.name)} (${esc(bk.serial || 'б/н')})</option>`).join('')}
+            </select>
+          </div>
+          <div class="switch-row">
+            <div>
+              <div style="font-weight:700;font-size:14px;">📡 Есть маячок внутри АКБ</div>
+              <div style="font-size:12px;color:var(--muted);">Включите, если в корпусе АКБ стоит маячок</div>
+            </div>
+            <button type="button" id="mBatTrackerSwitch" class="switch ${a && a.hasTracker ? 'on' : ''}" onclick="toggleModalTracker('mBatTrackerSwitch','mBatTrackerWrap')"></button>
+          </div>
+          <div class="field ${a && a.hasTracker ? '' : 'hidden'}" id="mBatTrackerWrap">
+            <label>Номер маячка</label>
+            <input class="input" id="mBatTrackerNum" value="${esc(a ? a.trackerNumber : '')}" placeholder="Номер или SIM маячка" />
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Сохранить</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    function saveBat(e, batId, ownerId) {
+      e.preventDefault();
+      const hasTracker = document.getElementById('mBatTrackerSwitch').classList.contains('on');
+      const data = {
+        name: document.getElementById('mBatName').value.trim(),
+        serial: document.getElementById('mBatSerial').value.trim(),
+        specs: document.getElementById('mBatSpecs').value.trim(),
+        status: document.getElementById('mBatStatus').value,
+        bikeId: document.getElementById('mBatBike').value,
+        hasTracker,
+        trackerNumber: hasTracker ? document.getElementById('mBatTrackerNum').value.trim() : ''
+      };
+      if (batId) {
+        const idx = db.batteries.findIndex(x => x.id === batId);
+        if (idx !== -1) db.batteries[idx] = { ...db.batteries[idx], ...data };
+      } else {
+        db.batteries.unshift({ id: uid('bat'), ownerId, ...data, createdAt: Date.now() });
+      }
+      saveDB(db);
+      closeModal();
+      renderTabContent();
+      toast('АКБ сохранён');
+    }
+
+    function toggleBatTracker(id) {
+      const a = db.batteries.find(x => x.id === id);
+      if (!a) return;
+      a.hasTracker = !a.hasTracker;
+      if (a.hasTracker && !a.trackerNumber) {
+        const num = prompt('Введите номер маячка в АКБ:', '');
+        if (num !== null) a.trackerNumber = num.trim();
+      }
+      saveDB(db);
+      renderTabContent();
+    }
+
+    function deleteBat(id) {
+      if (!confirm('Удалить АКБ?')) return;
+      db.batteries = db.batteries.filter(x => x.id !== id);
+      saveDB(db);
+      renderTabContent();
+      toast('Удалено');
+    }
+
+    /* ================= CHATS ================= */
+    function dmKey(id1, id2) {
+      return 'dm_' + [id1, id2].sort().join('__');
+    }
+
+    function getLastMsg(chatKey) {
+      const list = db.messages.filter(m => m.chatKey === chatKey);
+      return list[list.length - 1] || null;
+    }
+
+    function renderChatsView() {
+      const me = currentUser();
+      const myChatKey = 'my_chat_' + me.id;
+      if (activeChatKey === 'my_chat') activeChatKey = myChatKey;
+
+      const approvedOthers = db.users.filter(u => u.id !== me.id && u.status === 'approved');
+
+      // Find all DM keys involving me
+      const dmKeysSet = new Set();
+      db.messages.forEach(m => {
+        if (m.chatKey.startsWith('dm_') && m.chatKey.includes(me.id)) dmKeysSet.add(m.chatKey);
+      });
+      if (activeChatKey.startsWith('dm_')) dmKeysSet.add(activeChatKey);
+
+      const dmList = Array.from(dmKeysSet).map(key => {
+        const parts = key.replace('dm_', '').split('__');
+        const otherId = parts[0] === me.id ? parts[1] : parts[0];
+        const other = getUser(otherId);
+        const last = getLastMsg(key);
+        return { key, other, last };
+      }).filter(x => x.other).sort((a, b) => (b.last?.createdAt || 0) - (a.last?.createdAt || 0));
+
+      // Current room title
+      let roomTitle = '📌 Мой чат';
+      let roomSub = 'Личные заметки, номера маячков и фото';
+      if (activeChatKey === 'general') {
+        roomTitle = '💬 Общий чат мастеров';
+        roomSub = `Участников: ${db.users.filter(u => u.status === 'approved').length}`;
+      } else if (activeChatKey.startsWith('dm_')) {
+        const parts = activeChatKey.replace('dm_', '').split('__');
+        const other = getUser(parts[0] === me.id ? parts[1] : parts[0]);
+        roomTitle = other ? other.name : 'Личный чат';
+        roomSub = other ? other.serviceName : '';
+      }
+
+      const msgs = db.messages.filter(m => m.chatKey === activeChatKey);
+      const myLast = getLastMsg(myChatKey);
+      const genLast = getLastMsg('general');
+
+      return `
+        <div class="chat-layout ${chatMobileInRoom ? 'in-room' : ''}">
+          <!-- Left: Chat List -->
+          <div class="chat-list-panel">
+            <div class="chat-list-head">
+              <div style="font-weight:800;font-size:16px;">Чаты</div>
+              <button class="btn btn-primary btn-sm" onclick="openNewDmModal()">+ Новый ЛС</button>
+            </div>
+            <div class="chat-list-scroll">
+              <div class="chat-section-label">Закреплено</div>
+              <button class="chat-item pinned ${activeChatKey === myChatKey ? 'active' : ''}" onclick="openChatRoom('${myChatKey}')">
+                <div class="avatar" style="background:rgba(245,158,11,0.2);border-color:var(--amber);">📌</div>
+                <div class="chat-item-info">
+                  <div class="chat-item-name">Мой чат</div>
+                  <div class="chat-item-preview">${myLast ? esc(myLast.text || '📷 Фото') : 'Личные заметки и фото'}</div>
+                </div>
+              </button>
+
+              <div class="chat-section-label">Сообщество</div>
+              <button class="chat-item ${activeChatKey === 'general' ? 'active' : ''}" onclick="openChatRoom('general')">
+                <div class="avatar">🛠️</div>
+                <div class="chat-item-info">
+                  <div class="chat-item-name">Общий чат</div>
+                  <div class="chat-item-preview">${genLast ? esc(genLast.text || '📷 Фото') : 'Чат всех мастеров'}</div>
+                </div>
+              </button>
+
+              <div class="chat-section-label">Личные сообщения</div>
+              ${dmList.length === 0 ? `<div style="padding:10px;font-size:12px;color:var(--muted);">Пока нет личных диалогов. Нажмите «+ Новый ЛС» или напишите коллеге.</div>` : dmList.map(d => `
+                <button class="chat-item ${activeChatKey === d.key ? 'active' : ''}" onclick="openChatRoom('${d.key}')">
+                  <div class="avatar">${esc(d.other.name.charAt(0).toUpperCase())}</div>
+                  <div class="chat-item-info">
+                    <div class="chat-item-name">${esc(d.other.name)}</div>
+                    <div class="chat-item-preview">${d.last ? esc(d.last.text || '📷 Фото') : esc(d.other.serviceName)}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Right: Active Room -->
+          <div class="chat-room-panel">
+            <div class="chat-room-head">
+              <button class="icon-btn mobile-back-btn" onclick="chatMobileInRoom=false;renderTabContent()">←</button>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:800;font-size:15px;">${esc(roomTitle)}</div>
+                <div style="font-size:12px;color:var(--muted);">${esc(roomSub)}</div>
+              </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessagesBox">
+              ${msgs.length === 0 ? `<div class="empty-state" style="margin:auto;">Сообщений пока нет. Напишите первым!</div>` : msgs.map(m => {
+                const mine = m.senderId === me.id;
+                const author = getUser(m.senderId);
+                return `
+                  <div class="msg-row ${mine ? 'mine' : 'other'}">
+                    ${activeChatKey === 'general' && !mine && author ? `
+                      <div class="msg-author">
+                        <b style="color:#fff">${esc(author.name)}</b>
+                        <span>(${esc(author.serviceName)})</span>
+                        ${author.role === 'admin' ? '<span class="pill pill-red" style="padding:1px 6px;font-size:10px;">Админ</span>' : ''}
+                      </div>
+                    ` : ''}
+                    <div class="msg-bubble">
+                      ${m.image ? `<img class="msg-img" src="${m.image}" onclick="openLightbox('${m.image}')" />` : ''}
+                      ${m.text ? `<div>${esc(m.text).replace(/\n/g,'<br>')}</div>` : ''}
+                      <div class="msg-time">${formatTime(m.createdAt)}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div id="chatPreviewBar" class="chat-preview-bar ${pendingImageData ? '' : 'hidden'}">
+              <img id="chatPreviewImg" src="${pendingImageData || ''}" />
+              <div style="flex:1;font-size:13px;color:var(--muted);">Фото готово к отправке</div>
+              <button class="btn btn-danger btn-sm" onclick="clearPendingPhoto()">Убрать</button>
+            </div>
+
+            <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
+              <input type="file" id="chatPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoPick(event)" />
+              <button type="button" class="icon-btn" title="Прикрепить фото" onclick="document.getElementById('chatPhotoInput').click()">📷</button>
+              <input class="input" id="chatMsgInput" placeholder="Написать сообщение..." autocomplete="off" />
+              <button type="submit" class="btn btn-primary" style="padding:10px 14px;">➤</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function openChatRoom(key) {
+      activeChatKey = key;
+      chatMobileInRoom = true;
+      renderTabContent();
+    }
+
+    function startDmWith(userId) {
+      const me = currentUser();
+      activeChatKey = dmKey(me.id, userId);
+      activeTab = 'chats';
+      chatMobileInRoom = true;
+      closeModal();
+      renderApp();
+    }
+
+    function openNewDmModal() {
+      const me = currentUser();
+      const others = db.users.filter(u => u.id !== me.id && u.status === 'approved');
+      document.getElementById('modalTitle').textContent = 'Новый личный чат';
+      document.getElementById('modalBody').innerHTML = others.length === 0
+        ? '<p style="color:var(--muted);">Пока нет других одобренных мастеров.</p>'
+        : `<div style="display:flex;flex-direction:column;gap:8px;">
+            ${others.map(u => `
+              <button class="item-card" style="flex-direction:row;align-items:center;padding:12px;" onclick="startDmWith('${u.id}')">
+                <div class="avatar">${esc(u.name.charAt(0).toUpperCase())}</div>
+                <div style="text-align:left;flex:1;">
+                  <div style="font-weight:700;">${esc(u.name)}</div>
+                  <div style="font-size:12px;color:var(--muted);">${esc(u.serviceName)}</div>
+                </div>
+                <span class="btn btn-primary btn-sm">Написать</span>
+              </button>
+            `).join('')}
+          </div>`;
+      openModal();
+    }
+
+    function handlePhotoPick(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 900;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          pendingImageData = canvas.toDataURL('image/jpeg', 0.78);
+          renderTabContent();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPendingPhoto() {
+      pendingImageData = null;
+      renderTabContent();
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatMsgInput');
+      const text = input.value.trim();
+      if (!text && !pendingImageData) return;
+
+      const me = currentUser();
+      const key = activeChatKey === 'my_chat' ? 'my_chat_' + me.id : activeChatKey;
+      db.messages.push({
+        id: uid('msg'),
+        chatKey: key,
+        senderId: me.id,
+        text,
+        image: pendingImageData,
+        createdAt: Date.now()
+      });
+      pendingImageData = null;
+      saveDB(db);
+      renderTabContent();
+    }
+
+    function scrollChatBottom() {
+      const box = document.getElementById('chatMessagesBox');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.remove('hidden');
+    }
+
+    /* ================= FRIENDS ================= */
+    function getFriendship(u1, u2) {
+      return db.friendRequests.find(r => (r.fromId === u1 && r.toId === u2) || (r.fromId === u2 && r.toId === u1)) || null;
+    }
+
+    function renderFriendsView() {
+      const me = currentUser();
+      const approved = db.users.filter(u => u.id !== me.id && u.status === 'approved');
+      const incoming = db.friendRequests.filter(r => r.toId === me.id && r.status === 'pending');
+      const outgoing = db.friendRequests.filter(r => r.fromId === me.id && r.status === 'pending');
+      const myFriends = approved.filter(u => {
+        const f = getFriendship(me.id, u.id);
+        return f && f.status === 'accepted';
+      });
+
+      const q = friendSearch.toLowerCase();
+      const filteredAll = approved.filter(u => !q || u.name.toLowerCase().includes(q) || u.serviceName.toLowerCase().includes(q));
+
+      let body = '';
+      if (friendsSubtab === 'friends') {
+        body = myFriends.length === 0
+          ? '<div class="empty-state">У вас пока нет друзей. Перейдите во вкладку «Все мастера», чтобы добавить коллег.</div>'
+          : `<div class="cards-grid">${myFriends.map(u => `
+              <div class="item-card">
+                <div style="display:flex;align-items:center;gap:11px;">
+                  <div class="avatar">${esc(u.name.charAt(0).toUpperCase())}</div>
+                  <div>
+                    <div class="item-title">${esc(u.name)}</div>
+                    <div class="item-meta">${esc(u.serviceName)}</div>
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-primary btn-sm" style="flex:1" onclick="startDmWith('${u.id}')">💬 Написать ЛС</button>
+                  <button class="btn btn-danger btn-sm" onclick="removeFriend('${u.id}')">Удалить</button>
+                </div>
+              </div>
+            `).join('')}</div>`;
+      } else if (friendsSubtab === 'requests') {
+        body = `
+          <h3 style="font-size:15px;margin-bottom:10px;">Входящие заявки (${incoming.length})</h3>
+          ${incoming.length === 0 ? '<div class="empty-state" style="margin-bottom:18px;">Нет входящих заявок</div>' : `
+            <div class="cards-grid" style="margin-bottom:18px;">
+              ${incoming.map(r => {
+                const u = getUser(r.fromId);
+                if (!u) return '';
+                return `
+                  <div class="item-card">
+                    <div class="item-title">${esc(u.name)}</div>
+                    <div class="item-meta">${esc(u.serviceName)}</div>
+                    <div class="card-actions">
+                      <button class="btn btn-success btn-sm" style="flex:1" onclick="acceptFriend('${r.id}')">✓ Принять</button>
+                      <button class="btn btn-danger btn-sm" onclick="declineFriend('${r.id}')">✕ Отклонить</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+          <h3 style="font-size:15px;margin-bottom:10px;">Исходящие заявки (${outgoing.length})</h3>
+          ${outgoing.length === 0 ? '<div class="empty-state">Нет исходящих заявок</div>' : `
+            <div class="cards-grid">
+              ${outgoing.map(r => {
+                const u = getUser(r.toId);
+                if (!u) return '';
+                return `
+                  <div class="item-card">
+                    <div class="item-title">${esc(u.name)}</div>
+                    <div class="item-meta">${esc(u.serviceName)}</div>
+                    <div class="card-actions">
+                      <button class="btn btn-secondary btn-sm btn-block" onclick="declineFriend('${r.id}')">Отменить заявку</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+      } else {
+        body = `
+          <div class="toolbar">
+            <input class="input" placeholder="Поиск мастера по имени или сервису..." value="${esc(friendSearch)}" oninput="friendSearch=this.value;renderTabContent()" />
+          </div>
+          ${filteredAll.length === 0 ? '<div class="empty-state">Мастера не найдены.</div>' : `
+            <div class="cards-grid">
+              ${filteredAll.map(u => {
+                const f = getFriendship(me.id, u.id);
+                let actionBtn = `<button class="btn btn-secondary btn-sm" style="flex:1" onclick="sendFriendReq('${u.id}')">+ В друзья</button>`;
+                if (f && f.status === 'accepted') actionBtn = `<span class="pill pill-green">✓ В друзьях</span>`;
+                else if (f && f.fromId === me.id) actionBtn = `<span class="pill pill-amber">Заявка отправлена</span>`;
+                else if (f && f.toId === me.id) actionBtn = `<button class="btn btn-success btn-sm" onclick="acceptFriend('${f.id}')">Принять заявку</button>`;
+
+                return `
+                  <div class="item-card">
+                    <div style="display:flex;align-items:center;gap:11px;">
+                      <div class="avatar">${esc(u.name.charAt(0).toUpperCase())}</div>
+                      <div>
+                        <div class="item-title">${esc(u.name)} ${u.role==='admin'?'<span class="pill pill-red" style="font-size:10px;padding:2px 6px;">Админ</span>':''}</div>
+                        <div class="item-meta">${esc(u.serviceName)}</div>
+                      </div>
+                    </div>
+                    <div class="card-actions" style="align-items:center;">
+                      ${actionBtn}
+                      <button class="btn btn-primary btn-sm" onclick="startDmWith('${u.id}')">💬 ЛС</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+      }
+
+      return `
+        <div class="page-head">
+          <div>
+            <div class="page-title">Коллеги и друзья</div>
+            <div class="page-sub">Добавляйте мастеров и общайтесь в личных сообщениях</div>
+          </div>
+        </div>
+        <div class="subtabs">
+          <button class="subtab ${friendsSubtab==='friends'?'active':''}" onclick="friendsSubtab='friends';renderTabContent()">Мои друзья (${myFriends.length})</button>
+          <button class="subtab ${friendsSubtab==='requests'?'active':''}" onclick="friendsSubtab='requests';renderTabContent()">Заявки ${incoming.length ? `<span class="badge badge-white">${incoming.length}</span>` : ''}</button>
+          <button class="subtab ${friendsSubtab==='all'?'active':''}" onclick="friendsSubtab='all';renderTabContent()">Все мастера (${approved.length})</button>
+        </div>
+        ${body}
+      `;
+    }
+
+    function sendFriendReq(toId) {
+      const me = currentUser();
+      if (getFriendship(me.id, toId)) return;
+      db.friendRequests.push({ id: uid('fr'), fromId: me.id, toId, status: 'pending' });
+      saveDB(db);
+      renderApp();
+      toast('Заявка в друзья отправлена');
+    }
+
+    function acceptFriend(reqId) {
+      const r = db.friendRequests.find(x => x.id === reqId);
+      if (r) r.status = 'accepted';
+      saveDB(db);
+      renderApp();
+      toast('Добавлено в друзья');
+    }
+
+    function declineFriend(reqId) {
+      db.friendRequests = db.friendRequests.filter(x => x.id !== reqId);
+      saveDB(db);
+      renderApp();
+    }
+
+    function removeFriend(otherId) {
+      const me = currentUser();
+      db.friendRequests = db.friendRequests.filter(r => !((r.fromId === me.id && r.toId === otherId) || (r.fromId === otherId && r.toId === me.id)));
+      saveDB(db);
+      renderApp();
+      toast('Удалён из друзей');
+    }
+
+    /* ================= PROFILE ================= */
+    function renderProfileView() {
+      const me = currentUser();
+      return `
+        <div class="page-head">
+          <div>
+            <div class="page-title">Профиль</div>
+            <div class="page-sub">Настройки аккаунта и резервное копирование</div>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+          <div class="item-card">
+            <div class="item-title">Данные мастера</div>
+            <div class="item-meta">Имя: <b style="color:#fff">${esc(me.name)}</b></div>
+            <div class="item-meta">Сервис: <b style="color:#fff">${esc(me.serviceName)}</b></div>
+            <div class="item-meta">Логин: <b style="color:#fff">${esc(me.login)}</b></div>
+            <div class="item-meta">Роль: <span class="pill ${me.role==='admin'?'pill-red':'pill-gray'}">${me.role==='admin'?'Администратор':'Мастер'}</span></div>
+            <div class="card-actions">
+              <button class="btn btn-danger btn-sm btn-block" onclick="logout()">🚪 Выйти из аккаунта</button>
+            </div>
+          </div>
+
+          <div class="item-card">
+            <div class="item-title">Права администратора</div>
+            <div class="item-meta">Переключение прав админа по PIN-коду (по умолчанию: <b>0000</b>).</div>
+            <div class="card-actions">
+              <button class="btn btn-secondary btn-sm btn-block" onclick="toggleAdminPin()">🔑 ${me.role==='admin'?'Снять права админа':'Активировать админа по PIN'}</button>
+            </div>
+          </div>
+
+          <div class="item-card">
+            <div class="item-title">Резервная копия базы</div>
+            <div class="item-meta">Вы можете скачать всю базу в JSON-файл или загрузить её на другом устройстве.</div>
+            <div class="card-actions">
+              <button class="btn btn-secondary btn-sm" style="flex:1" onclick="exportBackup()">⬇️ Скачать копию</button>
+              <label class="btn btn-secondary btn-sm" style="flex:1;cursor:pointer;">
+                ⬆️ Загрузить
+                <input type="file" accept="application/json" class="hidden" onchange="importBackup(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleAdminPin() {
+      const me = currentUser();
+      if (me.role === 'admin') {
+        me.role = 'master';
+        saveDB(db);
+        if (activeTab === 'admin') activeTab = 'bikes';
+        renderApp();
+        return toast('Права админа сняты');
+      }
+      const pin = prompt('Введите PIN-код администратора (по умолчанию 0000):');
+      if (pin === '0000') {
+        me.role = 'admin';
+        saveDB(db);
+        renderApp();
+        toast('Вы теперь Администратор');
+      } else if (pin !== null) {
+        toast('Неверный PIN-код');
+      }
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'smart-baza-backup.json';
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.users)) throw new Error();
+          db = parsed;
+          saveDB(db);
+          renderApp();
+          toast('База восстановлена');
+        } catch {
+          toast('Ошибка формата файла');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ================= ADMIN PANEL ================= */
+    function renderAdminView() {
+      const me = currentUser();
+      if (me.role !== 'admin') return '<div class="empty-state">Нет доступа</div>';
+
+      const pending = db.users.filter(u => u.status === 'pending');
+      const approved = db.users.filter(u => u.status === 'approved');
+      if (!adminSelectedOwnerId && approved.length) adminSelectedOwnerId = approved[0].id;
+
+      let body = '';
+      if (adminSubtab === 'requests') {
+        body = pending.length === 0
+          ? '<div class="empty-state">Новых заявок на вступление нет.</div>'
+          : `<div class="cards-grid">
+              ${pending.map(u => `
+                <div class="item-card">
+                  <div class="item-title">${esc(u.name)}</div>
+                  <div class="item-meta">Сервис: <b style="color:#fff">${esc(u.serviceName)}</b></div>
+                  <div class="item-meta">Логин: ${esc(u.login)}</div>
+                  <div class="card-actions">
+                    <button class="btn btn-success btn-sm" style="flex:1" onclick="setUserStatus('${u.id}','approved')">✓ Одобрить</button>
+                    <button class="btn btn-danger btn-sm" style="flex:1" onclick="setUserStatus('${u.id}','rejected')">✕ Отклонить</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>`;
+      } else if (adminSubtab === 'users') {
+        body = `<div class="cards-grid">
+          ${db.users.map(u => {
+            const banned = checkAndClearExpiredBan(u);
+            return `
+              <div class="item-card">
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">${esc(u.name)}</div>
+                    <div class="item-meta">${esc(u.serviceName)} • @${esc(u.login)}</div>
+                  </div>
+                  ${banned
+                    ? `<span class="pill pill-red">${u.ban.permanent ? 'Вечный бан' : 'Бан: ' + formatRemaining(u.ban.until - Date.now())}</span>`
+                    : `<span class="pill ${u.status==='approved'?'pill-green':u.status==='pending'?'pill-amber':'pill-red'}">${u.status==='approved'?'Активен':u.status==='pending'?'Ожидает':'Отклонён'}</span>`
+                  }
+                </div>
+                ${banned && u.ban.reason ? `<div class="item-meta" style="color:#ff7a7f;">Причина: ${esc(u.ban.reason)}</div>` : ''}
+                <div class="card-actions">
+                  ${u.id !== me.id ? (
+                    banned
+                      ? `<button class="btn btn-success btn-sm btn-block" onclick="unbanUser('${u.id}')">Разбанить</button>`
+                      : `<button class="btn btn-danger btn-sm btn-block" onclick="openBanModal('${u.id}')">🚫 Забанить</button>`
+                  ) : '<span class="item-meta">Это ваш аккаунт</span>'}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>`;
+      } else {
+        body = `
+          <div class="toolbar">
+            <select class="select" style="flex:1" onchange="adminSelectedOwnerId=this.value;renderTabContent()">
+              ${approved.map(u => `<option value="${u.id}" ${adminSelectedOwnerId===u.id?'selected':''}>${esc(u.name)} — ${esc(u.serviceName)}</option>`).join('')}
+            </select>
+          </div>
+          <h3 style="margin:10px 0;">🚲 Велосипеды мастера</h3>
+          ${renderBikesView(adminSelectedOwnerId)}
+          <h3 style="margin:22px 0 10px;">🔋 АКБ мастера</h3>
+          ${renderBatteriesView(adminSelectedOwnerId)}
+        `;
+      }
+
+      return `
+        <div class="page-head">
+          <div>
+            <div class="page-title" style="color:var(--red);">🛡️ Админ-панель</div>
+            <div class="page-sub">Управление доступом, банами и базами всех мастеров</div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-lbl">Мастеров</div><div class="stat-val">${approved.length}</div></div>
+          <div class="stat-card"><div class="stat-lbl">Заявок</div><div class="stat-val" style="color:var(--amber)">${pending.length}</div></div>
+          <div class="stat-card"><div class="stat-lbl">Велосипедов всего</div><div class="stat-val">${db.bikes.length}</div></div>
+          <div class="stat-card"><div class="stat-lbl">АКБ всего</div><div class="stat-val">${db.batteries.length}</div></div>
+        </div>
+        <div class="subtabs">
+          <button class="subtab ${adminSubtab==='requests'?'active':''}" onclick="adminSubtab='requests';renderTabContent()">Заявки (${pending.length})</button>
+          <button class="subtab ${adminSubtab==='users'?'active':''}" onclick="adminSubtab='users';renderTabContent()">Пользователи и баны</button>
+          <button class="subtab ${adminSubtab==='bases'?'active':''}" onclick="adminSubtab='bases';renderTabContent()">Базы мастеров</button>
+        </div>
+        ${body}
+      `;
+    }
+
+    function setUserStatus(userId, status) {
+      const u = getUser(userId);
+      if (!u) return;
+      u.status = status;
+      saveDB(db);
+      renderApp();
+      toast(status === 'approved' ? 'Мастер одобрен' : 'Заявка отклонена');
+    }
+
+    function openBanModal(userId) {
+      const u = getUser(userId);
+      if (!u) return;
+      document.getElementById('modalTitle').textContent = 'Забанить: ' + u.name;
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="applyBan(event, '${userId}')">
+          <div class="field">
+            <label>Срок блокировки</label>
+            <select class="select" id="banDuration">
+              <option value="3600000">На 1 час</option>
+              <option value="86400000">На 24 часа</option>
+              <option value="259200000">На 3 дня</option>
+              <option value="604800000">На 7 дней</option>
+              <option value="2592000000">На 30 дней</option>
+              <option value="permanent">Навсегда</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Причина блокировки</label>
+            <input class="input" id="banReason" placeholder="Например: Нарушение правил чата" />
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Подтвердить бан</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    function applyBan(e, userId) {
+      e.preventDefault();
+      const u = getUser(userId);
+      if (!u) return;
+      const dur = document.getElementById('banDuration').value;
+      const reason = document.getElementById('banReason').value.trim();
+      u.ban = dur === 'permanent'
+        ? { permanent: true, until: null, reason }
+        : { permanent: false, until: Date.now() + Number(dur), reason };
+      saveDB(db);
+      closeModal();
+      renderApp();
+      toast('Пользователь заблокирован');
+    }
+
+    function unbanUser(userId) {
+      const u = getUser(userId);
+      if (!u) return;
+      u.ban = null;
+      saveDB(db);
+      renderApp();
+      toast('Блокировка снята');
+    }
+
+    /* ================= MODAL HELPERS ================= */
+    function openModal() { document.getElementById('modalBackdrop').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+
+    // Initial render
+    renderApp();
+  </script>
+</body>
+</html>
