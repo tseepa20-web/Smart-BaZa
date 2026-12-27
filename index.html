@@ -12,7 +12,6 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0b0b0d;
@@ -527,10 +526,11 @@
 
   <!-- LOADING -->
   <div id="loadingScreen" class="center-screen">
-    <div style="text-align:center;">
+    <div style="text-align:center;max-width:340px;">
       <div style="font-size:38px;margin-bottom:10px;">⚡</div>
-      <div style="font-weight:800;font-size:18px;">Подключение к Смарт Базе...</div>
-      <div id="loadingErr" style="color:#ff6b70;font-size:13px;margin-top:10px;max-width:320px;"></div>
+      <div id="loadingTitle" style="font-weight:800;font-size:18px;">Подключение к Смарт Базе...</div>
+      <div id="loadingErr" style="color:#ff6b70;font-size:13px;margin-top:10px;line-height:1.45;"></div>
+      <button id="loadingRetryBtn" class="btn btn-primary btn-sm hidden" style="margin-top:14px;" onclick="retryInit()">🔄 Повторить</button>
     </div>
   </div>
 
@@ -703,7 +703,78 @@
   <script>
     const SUPABASE_URL = 'https://oszpeflpugmugrkbvywr.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_RI_M18oiQP8uBYhFMnSGpg_Wg_F_Mba';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    // Встроенный клиент Supabase REST API (работает без внешних CDN и не зависает на iPhone/Safari)
+    function createRestClient(url, key) {
+      async function req(method, table, query = '', body = null, timeoutMs = 12000) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const headers = {
+            'apikey': key,
+            'Authorization': 'Bearer ' + key,
+            'Content-Type': 'application/json'
+          };
+          if (method === 'POST' || method === 'PATCH') headers['Prefer'] = 'return=minimal';
+          const res = await fetch(url + '/rest/v1/' + table + (query ? '?' + query : ''), {
+            method,
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) {
+            let msg = 'HTTP ' + res.status;
+            try { const j = await res.json(); msg = j.message || j.error || msg; } catch {}
+            return { data: null, error: { message: msg } };
+          }
+          if (method === 'GET') {
+            const data = await res.json();
+            return { data, error: null };
+          }
+          return { data: null, error: null };
+        } catch (err) {
+          clearTimeout(timer);
+          const msg = err.name === 'AbortError'
+            ? 'Превышено время ожидания (12 сек). Возможно, оператор блокирует supabase.co — попробуйте Wi-Fi или VPN.'
+            : (err.message || 'Нет соединения с сервером');
+          return { data: null, error: { message: msg } };
+        }
+      }
+
+      return {
+        from(table) {
+          return {
+            select(cols = '*') {
+              return {
+                order(col, opts = {}) {
+                  const dir = opts.ascending === false ? 'desc' : 'asc';
+                  return req('GET', table, 'select=' + encodeURIComponent(cols) + '&order=' + encodeURIComponent(col) + '.' + dir);
+                }
+              };
+            },
+            insert(row) {
+              return req('POST', table, '', row);
+            },
+            update(row) {
+              return {
+                eq(col, val) {
+                  return req('PATCH', table, encodeURIComponent(col) + '=eq.' + encodeURIComponent(val), row);
+                }
+              };
+            },
+            delete() {
+              return {
+                eq(col, val) {
+                  return req('DELETE', table, encodeURIComponent(col) + '=eq.' + encodeURIComponent(val));
+                }
+              };
+            }
+          };
+        }
+      };
+    }
+
+    const sb = createRestClient(SUPABASE_URL, SUPABASE_KEY);
 
     const SESSION_KEY = 'smart_baza_cloud_uid';
 
@@ -772,20 +843,25 @@
         renderApp();
         if (showNotice) toast('Данные обновлены');
       } catch (err) {
-        document.getElementById('loadingErr').textContent =
-          'Не удалось подключиться к таблицам Supabase. Выполните SQL-скрипт в SQL Editor. (' + (err.message || err) + ')';
+        document.getElementById('loadingTitle').textContent = 'Нет подключения к базе';
+        document.getElementById('loadingErr').textContent = (err.message || String(err));
+        document.getElementById('loadingRetryBtn').classList.remove('hidden');
       }
     }
 
+    function retryInit() {
+      document.getElementById('loadingTitle').textContent = 'Подключение к Смарт Базе...';
+      document.getElementById('loadingErr').textContent = '';
+      document.getElementById('loadingRetryBtn').classList.add('hidden');
+      syncAll(false);
+    }
+
     function setupRealtime() {
-      const tables = ['sb_users', 'sb_bikes', 'sb_batteries', 'sb_friend_requests', 'sb_messages'];
-      const channel = sb.channel('smart-baza-rt');
-      tables.forEach(t => {
-        channel.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => {
-          syncAll(false);
-        });
-      });
-      channel.subscribe();
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && !document.getElementById('modalBackdrop').classList.contains('hidden')) return;
+        if (document.visibilityState === 'visible' && document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (document.visibilityState === 'visible') syncAll(false);
+      }, 6000);
     }
 
     async function checkAndClearExpiredBan(user) {
