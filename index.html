@@ -204,7 +204,7 @@
       display: none;
       position: fixed;
       left: 0; right: 0; bottom: 0;
-      z-index: 30;
+      z-index: 40;
       background: rgba(18, 18, 22, 0.97);
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
@@ -513,12 +513,29 @@
       .mobile-header { display: flex; }
       .bottom-nav { display: flex; }
       .content { padding: 14px 12px 24px; }
-      .chat-layout { grid-template-columns: 1fr; height: calc(100dvh - 150px); }
+      .chat-layout { grid-template-columns: 1fr; height: calc(100dvh - 148px); min-height: 300px; }
       .chat-layout.in-room .chat-list-panel { display: none; }
       .chat-layout:not(.in-room) .chat-room-panel { display: none; }
     }
     @media (min-width: 861px) {
       .mobile-back-btn { display: none !important; }
+    }
+
+    /* Hide injected Netlify floating badge */
+    [id*="netlify" i],
+    [class*="netlify" i],
+    [data-netlify-badge],
+    netlify-badge,
+    iframe[src*="netlify" i],
+    a[href*="netlify.com"],
+    body > :not(#loadingScreen):not(#authScreen):not(#gateScreen):not(#appShell):not(#modalBackdrop):not(#lightbox):not(#toast):not(script):not(style):not(link),
+    html > :not(head):not(body) {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
   </style>
 </head>
@@ -779,6 +796,7 @@
     const SESSION_KEY = 'smart_baza_cloud_uid';
 
     let db = { users: [], bikes: [], batteries: [], friendRequests: [], messages: [] };
+    let lastDbHash = '';
     let currentUserId = localStorage.getItem(SESSION_KEY) || null;
     let activeTab = 'bikes';
     let friendsSubtab = 'friends';
@@ -840,7 +858,11 @@
         }));
 
         document.getElementById('loadingScreen').classList.add('hidden');
-        renderApp();
+        const nextHash = JSON.stringify(db);
+        if (nextHash !== lastDbHash || showNotice) {
+          lastDbHash = nextHash;
+          renderApp();
+        }
         if (showNotice) toast('Данные обновлены');
       } catch (err) {
         document.getElementById('loadingTitle').textContent = 'Нет подключения к базе';
@@ -1046,6 +1068,11 @@
     }
 
     function renderTabContent() {
+      const activeEl = document.activeElement;
+      const focusId = activeEl && activeEl.id ? activeEl.id : null;
+      const selStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+      const selEnd = activeEl && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
+
       const wrap = document.getElementById('mainContent');
       if (activeTab === 'bikes') wrap.innerHTML = renderBikesView();
       else if (activeTab === 'batteries') wrap.innerHTML = renderBatteriesView();
@@ -1056,6 +1083,16 @@
       else if (activeTab === 'friends') wrap.innerHTML = renderFriendsView();
       else if (activeTab === 'profile') wrap.innerHTML = renderProfileView();
       else if (activeTab === 'admin') wrap.innerHTML = renderAdminView();
+
+      if (focusId) {
+        const nextEl = document.getElementById(focusId);
+        if (nextEl) {
+          nextEl.focus();
+          if (selStart !== null && typeof nextEl.setSelectionRange === 'function') {
+            try { nextEl.setSelectionRange(selStart, selEnd); } catch {}
+          }
+        }
+      }
     }
 
     /* ================= BIKES ================= */
@@ -1103,7 +1140,7 @@
         `}
 
         <div class="toolbar">
-          <input class="input" placeholder="Поиск по модели, номеру или маячку..." value="${esc(bikeSearch)}" oninput="bikeSearch=this.value;renderTabContent()" />
+          <input id="bikeSearchInput" class="input" placeholder="Поиск по модели, номеру или маячку..." value="${esc(bikeSearch)}" oninput="bikeSearch=this.value;renderTabContent()" />
           <select class="select" onchange="bikeStatusFilter=this.value;renderTabContent()">
             <option value="all" ${bikeStatusFilter==='all'?'selected':''}>Все статусы</option>
             ${BIKE_STATUSES.map(s => `<option value="${s}" ${bikeStatusFilter===s?'selected':''}>${s}</option>`).join('')}
@@ -1182,11 +1219,10 @@
         tracker_number: hasTracker ? document.getElementById('mBikeTrackerNum').value.trim() : '',
         notes: document.getElementById('mBikeNotes').value.trim()
       };
-      if (bikeId) {
-        await sb.from('sb_bikes').update(row).eq('id', bikeId);
-      } else {
-        await sb.from('sb_bikes').insert({ id: uid('bike'), owner_id: ownerId, ...row, created_at: Date.now() });
-      }
+      const res = bikeId
+        ? await sb.from('sb_bikes').update(row).eq('id', bikeId)
+        : await sb.from('sb_bikes').insert({ id: uid('bike'), owner_id: ownerId, ...row, created_at: Date.now() });
+      if (res.error) return toast('Ошибка сохранения: ' + res.error.message);
       closeModal();
       await syncAll(false);
       toast('Велосипед сохранён');
@@ -1246,7 +1282,7 @@
         `}
 
         <div class="toolbar">
-          <input class="input" placeholder="Поиск АКБ по названию, номеру или маячку..." value="${esc(batSearch)}" oninput="batSearch=this.value;renderTabContent()" />
+          <input id="batSearchInput" class="input" placeholder="Поиск АКБ по названию, номеру или маячку..." value="${esc(batSearch)}" oninput="batSearch=this.value;renderTabContent()" />
           <select class="select" onchange="batTrackerFilter=this.value;renderTabContent()">
             <option value="all" ${batTrackerFilter==='all'?'selected':''}>Маячок: все</option>
             <option value="yes" ${batTrackerFilter==='yes'?'selected':''}>С маячком</option>
@@ -1321,11 +1357,10 @@
         has_tracker: hasTracker,
         tracker_number: hasTracker ? document.getElementById('mBatTrackerNum').value.trim() : ''
       };
-      if (batId) {
-        await sb.from('sb_batteries').update(row).eq('id', batId);
-      } else {
-        await sb.from('sb_batteries').insert({ id: uid('bat'), owner_id: ownerId, ...row, created_at: Date.now() });
-      }
+      const res = batId
+        ? await sb.from('sb_batteries').update(row).eq('id', batId)
+        : await sb.from('sb_batteries').insert({ id: uid('bat'), owner_id: ownerId, ...row, created_at: Date.now() });
+      if (res.error) return toast('Ошибка сохранения: ' + res.error.message);
       closeModal();
       await syncAll(false);
       toast('АКБ сохранён');
@@ -1452,7 +1487,7 @@
                       </div>
                     ` : ''}
                     <div class="msg-bubble">
-                      ${m.image ? `<img class="msg-img" src="${m.image}" onclick="openLightbox('${m.image}')" />` : ''}
+                      ${m.image ? `<img class="msg-img" src="${m.image}" onclick="openLightbox(this.src)" />` : ''}
                       ${m.text ? `<div>${esc(m.text).replace(/\n/g,'<br>')}</div>` : ''}
                       <div class="msg-time">${formatTime(m.createdAt)}</div>
                     </div>
@@ -1538,9 +1573,10 @@
       const img = pendingImageData;
       pendingImageData = null;
       input.value = '';
-      await sb.from('sb_messages').insert({
+      const res = await sb.from('sb_messages').insert({
         id: uid('msg'), chat_key: key, sender_id: me.id, text, image: img, created_at: Date.now()
       });
+      if (res.error) return toast('Не удалось отправить: ' + res.error.message);
       await syncAll(false);
     }
 
@@ -1607,7 +1643,7 @@
         `;
       } else {
         body = `
-          <div class="toolbar"><input class="input" placeholder="Поиск мастера по имени или сервису..." value="${esc(friendSearch)}" oninput="friendSearch=this.value;renderTabContent()" /></div>
+          <div class="toolbar"><input id="friendSearchInput" class="input" placeholder="Поиск мастера по имени или сервису..." value="${esc(friendSearch)}" oninput="friendSearch=this.value;renderTabContent()" /></div>
           ${filteredAll.length === 0 ? '<div class="empty-state">Мастера не найдены.</div>' : `
             <div class="cards-grid">
               ${filteredAll.map(u => {
@@ -1837,6 +1873,39 @@
 
     // Start
     syncAll(false).then(() => setupRealtime());
+
+    // Remove injected Netlify badge (including shadow DOM / async scripts)
+    (function hideNetlifyBadge() {
+      const ALLOWED_BODY_IDS = new Set([
+        'loadingScreen', 'authScreen', 'gateScreen', 'appShell',
+        'modalBackdrop', 'lightbox', 'toast'
+      ]);
+      const ALLOWED_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT']);
+
+      function clean() {
+        if (document.body) {
+          Array.from(document.body.children).forEach((el) => {
+            if (ALLOWED_TAGS.has(el.tagName)) return;
+            if (el.id && ALLOWED_BODY_IDS.has(el.id)) return;
+            el.remove();
+          });
+        }
+        Array.from(document.documentElement.children).forEach((el) => {
+          if (el.tagName === 'HEAD' || el.tagName === 'BODY') return;
+          el.remove();
+        });
+        document.querySelectorAll('a[href*="netlify.com"], iframe[src*="netlify" i], [id*="netlify" i], [class*="netlify" i], [data-netlify-badge], netlify-badge').forEach((el) => {
+          el.remove();
+        });
+      }
+
+      clean();
+      const observer = new MutationObserver(clean);
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      window.addEventListener('load', clean);
+      setTimeout(clean, 1000);
+      setTimeout(clean, 3000);
+    })();
   </script>
 </body>
 </html>
