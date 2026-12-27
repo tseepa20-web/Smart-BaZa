@@ -521,6 +521,128 @@
       .mobile-back-btn { display: none !important; }
     }
 
+
+    /* Chat Replies, Reactions & Announcements */
+    .msg-row { position: relative; transition: background .25s; border-radius: 14px; }
+    .msg-row.msg-highlight .msg-bubble { box-shadow: 0 0 0 2px var(--red), 0 0 18px rgba(229,37,43,0.45); }
+    .msg-bubble.announcement {
+      background: linear-gradient(135deg, rgba(229,37,43,0.22), rgba(245,158,11,0.14));
+      border: 1px solid rgba(245,158,11,0.55);
+    }
+    .msg-ann-badge {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--amber);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .msg-reply-quote {
+      background: rgba(255,255,255,0.05);
+      border-left: 3px solid var(--red);
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .msg-reply-quote:hover { background: rgba(255,255,255,0.09); }
+    .msg-reply-author { font-weight: 700; color: #ff6b70; font-size: 11px; }
+    .msg-reply-text { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+
+    .msg-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .msg-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.78;
+    }
+    .msg-act-btn {
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      transition: .15s;
+    }
+    .msg-act-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .msg-act-btn.del:hover { background: var(--red-soft); color: #ff5b60; }
+
+    .msg-reactions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .rx-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: .15s;
+    }
+    .rx-pill.mine { background: var(--red-soft); border-color: rgba(229,37,43,0.6); color: #fff; }
+    .rx-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+      padding: 5px 7px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+    .rx-pick-btn {
+      font-size: 18px;
+      padding: 3px 6px;
+      border-radius: 8px;
+      transition: transform .12s, background .12s;
+    }
+    .rx-pick-btn:hover { background: rgba(255,255,255,0.1); transform: scale(1.15); }
+
+    .chat-reply-bar {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: rgba(229,37,43,0.08);
+      border-left: 3px solid var(--red);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .chat-mute-bar {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(245,158,11,0.1);
+      color: var(--amber);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .admin-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
     /* Hide injected Netlify floating badge */
     [id*="netlify" i],
     [class*="netlify" i],
@@ -808,6 +930,12 @@
 
     let bikeSearch = '', bikeStatusFilter = 'all', bikeTrackerFilter = 'all';
     let batSearch = '', batTrackerFilter = 'all', friendSearch = '';
+    let replyToMsgId = null;
+    let openRxPickerMsgId = null;
+    let adminUserSearch = '';
+    let adminBaseMode = 'one';
+    const REACTION_EMOJIS = ['👍', '❤️', '🔥', '😂', '😮', '👎', '✅', '🛠️'];
+    const ADMIN_PIN = '30023032';
 
     function uid(prefix = 'id') {
       return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
@@ -886,15 +1014,22 @@
       }, 6000);
     }
 
+    function isUserBanned(user) {
+      if (!user || !user.ban || user.ban.chatMuted) return false;
+      return Boolean(user.ban.permanent || Date.now() < user.ban.until);
+    }
+    function isUserChatMuted(user) {
+      if (!user || !user.ban || !user.ban.chatMuted) return false;
+      return Boolean(user.ban.permanent || Date.now() < user.ban.until);
+    }
     async function checkAndClearExpiredBan(user) {
       if (!user || !user.ban) return false;
-      if (user.ban.permanent) return true;
-      if (Date.now() >= user.ban.until) {
+      if (!user.ban.permanent && user.ban.until && Date.now() >= user.ban.until) {
         user.ban = null;
         await sb.from('sb_users').update({ ban: null }).eq('id', user.id);
         return false;
       }
-      return true;
+      return isUserBanned(user);
     }
 
     function formatRemaining(ms) {
@@ -1388,6 +1523,51 @@
 
     /* ================= CHATS ================= */
     function dmKey(id1, id2) { return 'dm_' + [id1, id2].sort().join('__'); }
+
+    function parseMsgData(rawText) {
+      const str = String(rawText || '');
+      const prefix = '[[meta:';
+      if (str.startsWith(prefix)) {
+        const endIdx = str.indexOf(']]');
+        if (endIdx !== -1) {
+          try {
+            const meta = JSON.parse(str.slice(prefix.length, endIdx));
+            const body = str.slice(endIdx + 2).replace(/^\n/, '');
+            return {
+              body,
+              reply: meta.reply || null,
+              rx: meta.rx && typeof meta.rx === 'object' ? meta.rx : {},
+              announcement: Boolean(meta.announcement)
+            };
+          } catch {}
+        }
+      }
+      return { body: str, reply: null, rx: {}, announcement: false };
+    }
+
+    function encodeMsgData({ body = '', reply = null, rx = {}, announcement = false }) {
+      const cleanRx = {};
+      Object.keys(rx || {}).forEach(em => {
+        const arr = Array.isArray(rx[em]) ? rx[em].filter(Boolean) : [];
+        if (arr.length) cleanRx[em] = arr;
+      });
+      const hasMeta = Boolean(reply || announcement || Object.keys(cleanRx).length);
+      if (!hasMeta) return body;
+      const meta = {};
+      if (reply) meta.reply = reply;
+      if (Object.keys(cleanRx).length) meta.rx = cleanRx;
+      if (announcement) meta.announcement = true;
+      return '[[meta:' + JSON.stringify(meta) + ']]' + (body ? '\n' + body : '');
+    }
+
+    function getMsgPreviewText(m) {
+      if (!m) return '';
+      const p = parseMsgData(m.text);
+      if (p.body) return (p.announcement ? '📢 ' : '') + p.body;
+      if (m.image) return '📷 Фото';
+      return '';
+    }
+
     function getLastMsg(chatKey) {
       const list = db.messages.filter(m => m.chatKey === chatKey);
       return list[list.length - 1] || null;
@@ -1424,6 +1604,10 @@
       const msgs = db.messages.filter(m => m.chatKey === activeChatKey);
       const myLast = getLastMsg(myChatKey);
       const genLast = getLastMsg('general');
+      const replyTarget = replyToMsgId ? msgs.find(x => x.id === replyToMsgId) : null;
+      const replyTargetAuthor = replyTarget ? getUser(replyTarget.senderId) : null;
+      const replyTargetPreview = replyTarget ? getMsgPreviewText(replyTarget) : '';
+      const isMutedHere = activeChatKey === 'general' && isUserChatMuted(me);
 
       return `
         <div class="chat-layout ${chatMobileInRoom ? 'in-room' : ''}">
@@ -1438,7 +1622,7 @@
                 <div class="avatar" style="background:rgba(245,158,11,0.2);border-color:var(--amber);">📌</div>
                 <div class="chat-item-info">
                   <div class="chat-item-name">Мой чат</div>
-                  <div class="chat-item-preview">${myLast ? esc(myLast.text || '📷 Фото') : 'Личные заметки и фото'}</div>
+                  <div class="chat-item-preview">${myLast ? esc(getMsgPreviewText(myLast)) : 'Личные заметки и фото'}</div>
                 </div>
               </button>
 
@@ -1447,7 +1631,7 @@
                 <div class="avatar">🛠️</div>
                 <div class="chat-item-info">
                   <div class="chat-item-name">Общий чат</div>
-                  <div class="chat-item-preview">${genLast ? esc(genLast.text || '📷 Фото') : 'Чат всех мастеров'}</div>
+                  <div class="chat-item-preview">${genLast ? esc(getMsgPreviewText(genLast)) : 'Чат всех мастеров'}</div>
                 </div>
               </button>
 
@@ -1457,7 +1641,7 @@
                   <div class="avatar">${esc(d.other.name.charAt(0).toUpperCase())}</div>
                   <div class="chat-item-info">
                     <div class="chat-item-name">${esc(d.other.name)}</div>
-                    <div class="chat-item-preview">${d.last ? esc(d.last.text || '📷 Фото') : esc(d.other.serviceName)}</div>
+                    <div class="chat-item-preview">${d.last ? esc(getMsgPreviewText(d.last)) : esc(d.other.serviceName)}</div>
                   </div>
                 </button>
               `).join('')}
@@ -1466,19 +1650,23 @@
 
           <div class="chat-room-panel">
             <div class="chat-room-head">
-              <button class="icon-btn mobile-back-btn" onclick="chatMobileInRoom=false;renderTabContent()">←</button>
+              <button class="icon-btn mobile-back-btn" onclick="chatMobileInRoom=false;replyToMsgId=null;openRxPickerMsgId=null;renderTabContent()">←</button>
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:800;font-size:15px;">${esc(roomTitle)}</div>
                 <div style="font-size:12px;color:var(--muted);">${esc(roomSub)}</div>
               </div>
+              ${me.role === 'admin' && activeChatKey === 'general' ? `<button class="btn btn-secondary btn-sm" onclick="openAnnouncementModal()">📢 Объявление</button>` : ''}
             </div>
 
             <div class="chat-messages" id="chatMessagesBox">
               ${msgs.length === 0 ? `<div class="empty-state" style="margin:auto;">Сообщений пока нет. Напишите первым!</div>` : msgs.map(m => {
                 const mine = m.senderId === me.id;
                 const author = getUser(m.senderId);
+                const parsed = parseMsgData(m.text);
+                const rxEntries = Object.entries(parsed.rx || {}).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+                const canDelete = mine || me.role === 'admin';
                 return `
-                  <div class="msg-row ${mine ? 'mine' : 'other'}">
+                  <div class="msg-row ${mine ? 'mine' : 'other'}" id="msg_${m.id}">
                     ${activeChatKey === 'general' && !mine && author ? `
                       <div class="msg-author">
                         <b style="color:#fff">${esc(author.name)}</b>
@@ -1486,15 +1674,52 @@
                         ${author.role === 'admin' ? '<span class="pill pill-red" style="padding:1px 6px;font-size:10px;">Админ</span>' : ''}
                       </div>
                     ` : ''}
-                    <div class="msg-bubble">
+                    <div class="msg-bubble ${parsed.announcement ? 'announcement' : ''}">
+                      ${parsed.announcement ? '<div class="msg-ann-badge">📢 Объявление администратора</div>' : ''}
+                      ${parsed.reply ? `
+                        <div class="msg-reply-quote" onclick="jumpToMessage('${esc(parsed.reply.id || '')}')">
+                          <div class="msg-reply-author">↩ ${esc(parsed.reply.author || 'Сообщение')}</div>
+                          <div class="msg-reply-text">${esc(parsed.reply.preview || '📷 Фото')}</div>
+                        </div>
+                      ` : ''}
                       ${m.image ? `<img class="msg-img" src="${m.image}" onclick="openLightbox(this.src)" />` : ''}
-                      ${m.text ? `<div>${esc(m.text).replace(/\n/g,'<br>')}</div>` : ''}
-                      <div class="msg-time">${formatTime(m.createdAt)}</div>
+                      ${parsed.body ? `<div>${esc(parsed.body).replace(/\n/g,'<br>')}</div>` : ''}
+                      <div class="msg-footer">
+                        <div class="msg-actions">
+                          <button type="button" class="msg-act-btn" title="Ответить" onclick="setReplyTo('${m.id}')">↩️</button>
+                          <button type="button" class="msg-act-btn" title="Реакция" onclick="toggleRxPicker('${m.id}')">😊</button>
+                          ${canDelete ? `<button type="button" class="msg-act-btn del" title="Удалить" onclick="deleteMessage('${m.id}')">🗑️</button>` : ''}
+                        </div>
+                        <div class="msg-time">${formatTime(m.createdAt)}</div>
+                      </div>
                     </div>
+                    ${rxEntries.length ? `
+                      <div class="msg-reactions">
+                        ${rxEntries.map(([em, users]) => {
+                          const reacted = users.includes(me.id);
+                          return `<button type="button" class="rx-pill ${reacted ? 'mine' : ''}" onclick="toggleReaction('${m.id}', '${em}')">${em} ${users.length}</button>`;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                    ${openRxPickerMsgId === m.id ? `
+                      <div class="rx-picker">
+                        ${REACTION_EMOJIS.map(em => `<button type="button" class="rx-pick-btn" onclick="toggleReaction('${m.id}', '${em}')">${em}</button>`).join('')}
+                      </div>
+                    ` : ''}
                   </div>
                 `;
               }).join('')}
             </div>
+
+            ${replyTarget ? `
+              <div class="chat-reply-bar">
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:11px;font-weight:700;color:#ff6b70;">Ответ для ${esc(replyTargetAuthor ? replyTargetAuthor.name : 'пользователя')}</div>
+                  <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(replyTargetPreview || '📷 Фото')}</div>
+                </div>
+                <button type="button" class="icon-btn" style="width:28px;height:28px;font-size:13px;" onclick="cancelReply()">✕</button>
+              </div>
+            ` : ''}
 
             <div id="chatPreviewBar" class="chat-preview-bar ${pendingImageData ? '' : 'hidden'}">
               <img id="chatPreviewImg" src="${pendingImageData || ''}" />
@@ -1502,22 +1727,94 @@
               <button class="btn btn-danger btn-sm" onclick="clearPendingPhoto()">Убрать</button>
             </div>
 
-            <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
-              <input type="file" id="chatPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoPick(event)" />
-              <button type="button" class="icon-btn" onclick="document.getElementById('chatPhotoInput').click()">📷</button>
-              <input class="input" id="chatMsgInput" placeholder="Написать сообщение..." autocomplete="off" />
-              <button type="submit" class="btn btn-primary" style="padding:10px 14px;">➤</button>
-            </form>
+            ${isMutedHere ? `
+              <div class="chat-mute-bar">
+                🔇 Вам ограничен доступ к отправке сообщений в Общий чат${me.ban.permanent ? ' (навсегда)' : ' • осталось ' + formatRemaining(me.ban.until - Date.now())}${me.ban.reason ? ' • ' + esc(me.ban.reason) : ''}
+              </div>
+            ` : `
+              <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
+                <input type="file" id="chatPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoPick(event)" />
+                <button type="button" class="icon-btn" onclick="document.getElementById('chatPhotoInput').click()">📷</button>
+                <input class="input" id="chatMsgInput" placeholder="Написать сообщение..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary" style="padding:10px 14px;">➤</button>
+              </form>
+            `}
           </div>
         </div>
       `;
     }
 
-    function openChatRoom(key) { activeChatKey = key; chatMobileInRoom = true; renderTabContent(); }
+    function openChatRoom(key) {
+      activeChatKey = key;
+      chatMobileInRoom = true;
+      replyToMsgId = null;
+      openRxPickerMsgId = null;
+      renderTabContent();
+    }
+    function setReplyTo(msgId) {
+      replyToMsgId = msgId;
+      openRxPickerMsgId = null;
+      renderTabContent();
+      const inp = document.getElementById('chatMsgInput');
+      if (inp) inp.focus();
+    }
+    function cancelReply() {
+      replyToMsgId = null;
+      renderTabContent();
+    }
+    function toggleRxPicker(msgId) {
+      openRxPickerMsgId = openRxPickerMsgId === msgId ? null : msgId;
+      renderTabContent();
+    }
+    function jumpToMessage(msgId) {
+      if (!msgId) return;
+      const el = document.getElementById('msg_' + msgId);
+      if (!el) return toast('Исходное сообщение не найдено');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('msg-highlight');
+      setTimeout(() => el.classList.remove('msg-highlight'), 1600);
+    }
+
+    async function toggleReaction(msgId, emoji) {
+      const me = currentUser();
+      const msg = db.messages.find(m => m.id === msgId);
+      if (!msg || !me) return;
+      const parsed = parseMsgData(msg.text);
+      const rx = { ...(parsed.rx || {}) };
+      const list = Array.isArray(rx[emoji]) ? [...rx[emoji]] : [];
+      const idx = list.indexOf(me.id);
+      if (idx === -1) list.push(me.id);
+      else list.splice(idx, 1);
+      if (list.length) rx[emoji] = list;
+      else delete rx[emoji];
+
+      const newText = encodeMsgData({
+        body: parsed.body,
+        reply: parsed.reply,
+        rx,
+        announcement: parsed.announcement
+      });
+      openRxPickerMsgId = null;
+      const res = await sb.from('sb_messages').update({ text: newText }).eq('id', msgId);
+      if (res.error) return toast('Ошибка реакции: ' + res.error.message);
+      await syncAll(false);
+    }
+
+    async function deleteMessage(msgId) {
+      if (!confirm('Удалить это сообщение?')) return;
+      const res = await sb.from('sb_messages').delete().eq('id', msgId);
+      if (res.error) return toast('Ошибка удаления: ' + res.error.message);
+      if (replyToMsgId === msgId) replyToMsgId = null;
+      await syncAll(false);
+      toast('Сообщение удалено');
+    }
+
     function startDmWith(userId) {
       activeChatKey = dmKey(currentUser().id, userId);
       activeTab = 'chats';
       chatMobileInRoom = true;
+      replyToMsgId = null;
+      openRxPickerMsgId = null;
       closeModal();
       renderApp();
     }
@@ -1570,11 +1867,29 @@
       if (!text && !pendingImageData) return;
       const me = currentUser();
       const key = activeChatKey === 'my_chat' ? 'my_chat_' + me.id : activeChatKey;
+      if (key === 'general' && isUserChatMuted(me)) return toast('Вам ограничен доступ к отправке в Общий чат');
+
+      let replyObj = null;
+      if (replyToMsgId) {
+        const target = db.messages.find(m => m.id === replyToMsgId);
+        if (target) {
+          const author = getUser(target.senderId);
+          replyObj = {
+            id: target.id,
+            author: author ? author.name : 'Мастер',
+            preview: getMsgPreviewText(target).slice(0, 90) || '📷 Фото'
+          };
+        }
+      }
+
+      const encoded = encodeMsgData({ body: text, reply: replyObj });
       const img = pendingImageData;
       pendingImageData = null;
+      replyToMsgId = null;
+      openRxPickerMsgId = null;
       input.value = '';
       const res = await sb.from('sb_messages').insert({
-        id: uid('msg'), chat_key: key, sender_id: me.id, text, image: img, created_at: Date.now()
+        id: uid('msg'), chat_key: key, sender_id: me.id, text: encoded, image: img, created_at: Date.now()
       });
       if (res.error) return toast('Не удалось отправить: ' + res.error.message);
       await syncAll(false);
@@ -1717,8 +2032,8 @@
           </div>
           <div class="item-card">
             <div class="item-title">Права администратора</div>
-            <div class="item-meta">Переключение прав админа по PIN-коду (по умолчанию: <b>0000</b>).</div>
-            <div class="card-actions"><button class="btn btn-secondary btn-sm btn-block" onclick="toggleAdminPin()">🔑 ${me.role==='admin'?'Снять права админа':'Активировать админа по PIN'}</button></div>
+            <div class="item-meta">Доступ к расширенной панели управления по секретному паролю администратора.</div>
+            <div class="card-actions"><button class="btn btn-secondary btn-sm btn-block" onclick="toggleAdminPin()">🔑 ${me.role==='admin'?'Снять права админа':'Войти в режим администратора'}</button></div>
           </div>
         </div>
       `;
@@ -1732,28 +2047,31 @@
         await syncAll(false);
         return toast('Права админа сняты');
       }
-      const pin = prompt('Введите PIN-код администратора (по умолчанию 0000):');
-      if (pin === '0000') {
+      const pin = prompt('Введите пароль администратора:');
+      if (pin === ADMIN_PIN) {
         await sb.from('sb_users').update({ role: 'admin' }).eq('id', me.id);
         await syncAll(false);
         toast('Вы теперь Администратор');
-      } else if (pin !== null) toast('Неверный PIN-код');
+      } else if (pin !== null) toast('Неверный пароль администратора');
     }
 
-    /* ================= ADMIN PANEL ================= */
+    /* ================= ADMIN PANEL (MAX PACKAGE) ================= */
     function renderAdminView() {
       const me = currentUser();
       if (me.role !== 'admin') return '<div class="empty-state">Нет доступа</div>';
 
       const pending = db.users.filter(u => u.status === 'pending');
       const approved = db.users.filter(u => u.status === 'approved');
+      const restricted = db.users.filter(u => isUserBanned(u) || isUserChatMuted(u));
       if (!adminSelectedOwnerId && approved.length) adminSelectedOwnerId = approved[0].id;
 
       let body = '';
       if (adminSubtab === 'requests') {
         body = pending.length === 0
           ? '<div class="empty-state">Новых заявок на вступление нет.</div>'
-          : `<div class="cards-grid">${pending.map(u => `
+          : `
+            ${pending.length > 1 ? `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;"><button class="btn btn-success btn-sm" onclick="approveAllPending()">✓ Одобрить все заявки (${pending.length})</button></div>` : ''}
+            <div class="cards-grid">${pending.map(u => `
               <div class="item-card">
                 <div class="item-title">${esc(u.name)}</div>
                 <div class="item-meta">Сервис: <b style="color:#fff">${esc(u.serviceName)}</b></div>
@@ -1765,50 +2083,183 @@
               </div>
             `).join('')}</div>`;
       } else if (adminSubtab === 'users') {
-        body = `<div class="cards-grid">${db.users.map(u => {
-          const banned = u.ban && (u.ban.permanent || Date.now() < u.ban.until);
-          return `
-            <div class="item-card">
-              <div class="item-top">
-                <div><div class="item-title">${esc(u.name)}</div><div class="item-meta">${esc(u.serviceName)} • @${esc(u.login)}</div></div>
-                ${banned
-                  ? `<span class="pill pill-red">${u.ban.permanent ? 'Вечный бан' : 'Бан: ' + formatRemaining(u.ban.until - Date.now())}</span>`
-                  : `<span class="pill ${u.status==='approved'?'pill-green':u.status==='pending'?'pill-amber':'pill-red'}">${u.status==='approved'?'Активен':u.status==='pending'?'Ожидает':'Отклонён'}</span>`
-                }
-              </div>
-              ${banned && u.ban.reason ? `<div class="item-meta" style="color:#ff7a7f;">Причина: ${esc(u.ban.reason)}</div>` : ''}
-              <div class="card-actions">
-                ${u.id !== me.id ? (banned ? `<button class="btn btn-success btn-sm btn-block" onclick="unbanUser('${u.id}')">Разбанить</button>` : `<button class="btn btn-danger btn-sm btn-block" onclick="openBanModal('${u.id}')">🚫 Забанить</button>`) : '<span class="item-meta">Это ваш аккаунт</span>'}
-              </div>
-            </div>
-          `;
-        }).join('')}</div>`;
-      } else {
+        const q = adminUserSearch.toLowerCase();
+        const filteredUsers = db.users.filter(u =>
+          !q || u.name.toLowerCase().includes(q) || u.serviceName.toLowerCase().includes(q) || u.login.toLowerCase().includes(q)
+        );
         body = `
           <div class="toolbar">
-            <select class="select" style="flex:1" onchange="adminSelectedOwnerId=this.value;renderTabContent()">
-              ${approved.map(u => `<option value="${u.id}" ${adminSelectedOwnerId===u.id?'selected':''}>${esc(u.name)} — ${esc(u.serviceName)}</option>`).join('')}
-            </select>
+            <input id="adminUserSearchInput" class="input" placeholder="Поиск по имени, сервису или логину..." value="${esc(adminUserSearch)}" oninput="adminUserSearch=this.value;renderTabContent()" />
+            <button class="btn btn-primary btn-sm" onclick="openCreateUserModal()">+ Создать мастера</button>
           </div>
-          <h3 style="margin:10px 0;">🚲 Велосипеды мастера</h3>
-          ${renderBikesView(adminSelectedOwnerId)}
-          <h3 style="margin:22px 0 10px;">🔋 АКБ мастера</h3>
-          ${renderBatteriesView(adminSelectedOwnerId)}
+          ${filteredUsers.length === 0 ? '<div class="empty-state">Пользователи не найдены.</div>' : `
+            <div class="cards-grid">${filteredUsers.map(u => {
+              const banned = isUserBanned(u);
+              const muted = isUserChatMuted(u);
+              const uBikes = db.bikes.filter(b => b.ownerId === u.id).length;
+              const uBats = db.batteries.filter(b => b.ownerId === u.id).length;
+              return `
+                <div class="item-card">
+                  <div class="item-top">
+                    <div>
+                      <div class="item-title">${esc(u.name)} ${u.role === 'admin' ? '<span class="pill pill-red" style="font-size:10px;padding:2px 6px;">Админ</span>' : ''}</div>
+                      <div class="item-meta">${esc(u.serviceName)} • @${esc(u.login)}</div>
+                    </div>
+                    ${banned
+                      ? `<span class="pill pill-red">${u.ban.permanent ? 'Вечный бан' : 'Бан: ' + formatRemaining(u.ban.until - Date.now())}</span>`
+                      : muted
+                        ? `<span class="pill pill-amber">${u.ban.permanent ? 'Мут навсегда' : 'Мут: ' + formatRemaining(u.ban.until - Date.now())}</span>`
+                        : `<span class="pill ${u.status==='approved'?'pill-green':u.status==='pending'?'pill-amber':'pill-red'}">${u.status==='approved'?'Активен':u.status==='pending'?'Ожидает':'Отклонён'}</span>`
+                    }
+                  </div>
+                  <div class="item-meta">🚲 Велосипедов: <b style="color:#fff">${uBikes}</b> • 🔋 АКБ: <b style="color:#fff">${uBats}</b></div>
+                  ${(banned || muted) && u.ban.reason ? `<div class="item-meta" style="color:#ff7a7f;">Причина: ${esc(u.ban.reason)}</div>` : ''}
+                  <div class="admin-card-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="openEditUserModal('${u.id}')">✏️ Изменить</button>
+                    ${u.id !== me.id ? `
+                      <button class="btn btn-secondary btn-sm" onclick="startDmWith('${u.id}')">💬 ЛС</button>
+                      <button class="btn btn-secondary btn-sm" onclick="adminToggleRole('${u.id}')">${u.role === 'admin' ? '⬇️ Снять админа' : '🛡️ Админ'}</button>
+                      ${u.status !== 'approved' ? `<button class="btn btn-success btn-sm" onclick="setUserStatus('${u.id}','approved')">✓ Одобрить</button>` : ''}
+                      ${muted
+                        ? `<button class="btn btn-success btn-sm" onclick="unbanUser('${u.id}')">🔊 Снять мут</button>`
+                        : (!banned ? `<button class="btn btn-secondary btn-sm" onclick="openMuteModal('${u.id}')">🔇 Мут</button>` : '')
+                      }
+                      ${banned
+                        ? `<button class="btn btn-success btn-sm" onclick="unbanUser('${u.id}')">✅ Разбанить</button>`
+                        : `<button class="btn btn-danger btn-sm" onclick="openBanModal('${u.id}')">🚫 Бан</button>`
+                      }
+                      <button class="btn btn-danger btn-sm" onclick="adminDeleteUser('${u.id}')">🗑️ Удалить</button>
+                    ` : '<span class="item-meta" style="align-self:center;margin-left:4px;">Ваш аккаунт</span>'}
+                  </div>
+                </div>
+              `;
+            }).join('')}</div>
+          `}
+        `;
+      } else if (adminSubtab === 'bases') {
+        const allBikesHtml = db.bikes.length === 0
+          ? '<div class="empty-state">Велосипедов в сети пока нет.</div>'
+          : `<div class="cards-grid">${db.bikes.map(b => {
+              const owner = getUser(b.ownerId);
+              return `
+                <div class="item-card">
+                  <div class="item-top">
+                    <div>
+                      <div class="item-title">${esc(b.name)}</div>
+                      <div class="item-meta">№ ${esc(b.serial || 'б/н')} • <b style="color:#fff">${esc(owner ? owner.serviceName : 'Неизвестно')}</b></div>
+                    </div>
+                    <span class="pill ${statusPillClass(b.status)}">${esc(b.status)}</span>
+                  </div>
+                  <div class="item-meta">📡 Маячок: ${b.hasTracker ? `<b style="color:var(--green)">${esc(b.trackerNumber || 'Есть')}</b>` : 'Нет'}</div>
+                  <div class="card-actions">
+                    <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openBikeModal('${b.id}', '${b.ownerId}')">✏️ Редактировать</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteBike('${b.id}')">🗑️</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}</div>`;
+
+        const allBatsHtml = db.batteries.length === 0
+          ? '<div class="empty-state">АКБ в сети пока нет.</div>'
+          : `<div class="cards-grid">${db.batteries.map(a => {
+              const owner = getUser(a.ownerId);
+              return `
+                <div class="item-card">
+                  <div class="item-top">
+                    <div>
+                      <div class="item-title">🔋 ${esc(a.name)}</div>
+                      <div class="item-meta">№ ${esc(a.serial || 'б/н')} • <b style="color:#fff">${esc(owner ? owner.serviceName : 'Неизвестно')}</b></div>
+                    </div>
+                    <span class="pill ${statusPillClass(a.status)}">${esc(a.status)}</span>
+                  </div>
+                  <div class="item-meta">📡 Маячок: ${a.hasTracker ? `<b style="color:var(--green)">${esc(a.trackerNumber || 'Есть')}</b>` : 'Нет'}</div>
+                  <div class="card-actions">
+                    <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openBatModal('${a.id}', '${a.ownerId}')">✏️ Редактировать</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteBat('${a.id}')">🗑️</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}</div>`;
+
+        body = `
+          <div class="toolbar" style="align-items:center;">
+            <button class="subtab ${adminBaseMode==='one'?'active':''}" onclick="adminBaseMode='one';renderTabContent()">По мастеру</button>
+            <button class="subtab ${adminBaseMode==='all'?'active':''}" onclick="adminBaseMode='all';renderTabContent()">Вся сеть (${db.bikes.length + db.batteries.length})</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportBackupJson()">📥 Бэкап JSON</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportFleetCsv()">📊 Excel (CSV)</button>
+          </div>
+          ${adminBaseMode === 'one' ? `
+            <div class="toolbar">
+              <select class="select" style="flex:1" onchange="adminSelectedOwnerId=this.value;renderTabContent()">
+                ${approved.map(u => `<option value="${u.id}" ${adminSelectedOwnerId===u.id?'selected':''}>${esc(u.name)} — ${esc(u.serviceName)}</option>`).join('')}
+              </select>
+            </div>
+            <h3 style="margin:10px 0;">🚲 Велосипеды мастера</h3>
+            ${renderBikesView(adminSelectedOwnerId)}
+            <h3 style="margin:22px 0 10px;">🔋 АКБ мастера</h3>
+            ${renderBatteriesView(adminSelectedOwnerId)}
+          ` : `
+            <h3 style="margin:10px 0;">🚲 Все велосипеды сети (${db.bikes.length})</h3>
+            ${allBikesHtml}
+            <h3 style="margin:22px 0 10px;">🔋 Все АКБ сети (${db.batteries.length})</h3>
+            ${allBatsHtml}
+          `}
+        `;
+      } else {
+        const genMsgs = db.messages.filter(m => m.chatKey === 'general').slice(-20).reverse();
+        body = `
+          <div class="cards-grid" style="margin-bottom:20px;">
+            <div class="item-card">
+              <div class="item-title">📢 Объявление в Общий чат</div>
+              <div class="item-meta">Выделенное важное сообщение от имени Администратора.</div>
+              <div class="card-actions"><button class="btn btn-primary btn-sm btn-block" onclick="openAnnouncementModal()">Написать объявление</button></div>
+            </div>
+            <div class="item-card">
+              <div class="item-title">📨 Рассылка в ЛС всем мастерам</div>
+              <div class="item-meta">Отправит личное сообщение каждому одобренному мастеру (${Math.max(0, approved.length - 1)} чел.).</div>
+              <div class="card-actions"><button class="btn btn-secondary btn-sm btn-block" onclick="openBroadcastDmModal()">Сделать рассылку</button></div>
+            </div>
+            <div class="item-card">
+              <div class="item-title">🧹 Очистка Общего чата</div>
+              <div class="item-meta">Удалить все сообщения в Общем чате (${db.messages.filter(m => m.chatKey === 'general').length} шт.).</div>
+              <div class="card-actions"><button class="btn btn-danger btn-sm btn-block" onclick="adminClearGeneralChat()">Очистить Общий чат</button></div>
+            </div>
+          </div>
+          <h3 style="margin-bottom:10px;">🛡️ Последние сообщения Общего чата</h3>
+          ${genMsgs.length === 0 ? '<div class="empty-state">В Общем чате пока нет сообщений.</div>' : `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${genMsgs.map(m => {
+                const author = getUser(m.senderId);
+                return `
+                  <div class="item-card" style="flex-direction:row;align-items:center;justify-content:space-between;padding:12px;">
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-size:12px;color:var(--muted);"><b style="color:#fff">${esc(author ? author.name : 'Удалённый')}</b> (${esc(author ? author.serviceName : '—')}) • ${formatTime(m.createdAt)}</div>
+                      <div style="font-size:14px;margin-top:3px;word-break:break-word;">${esc(getMsgPreviewText(m) || '📷 Фото')}</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="deleteMessage('${m.id}')">🗑️</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
         `;
       }
 
       return `
-        <div class="page-head"><div><div class="page-title" style="color:var(--red);">🛡️ Админ-панель</div><div class="page-sub">Управление доступом, банами и базами всех мастеров</div></div></div>
+        <div class="page-head"><div><div class="page-title" style="color:var(--red);">🛡️ Админ-панель</div><div class="page-sub">Полное управление сетью, пользователями, базами и чатами</div></div></div>
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-lbl">Мастеров</div><div class="stat-val">${approved.length}</div></div>
           <div class="stat-card"><div class="stat-lbl">Заявок</div><div class="stat-val" style="color:var(--amber)">${pending.length}</div></div>
-          <div class="stat-card"><div class="stat-lbl">Велосипедов всего</div><div class="stat-val">${db.bikes.length}</div></div>
-          <div class="stat-card"><div class="stat-lbl">АКБ всего</div><div class="stat-val">${db.batteries.length}</div></div>
+          <div class="stat-card"><div class="stat-lbl">Бан / Мут</div><div class="stat-val" style="color:#ff5b60">${restricted.length}</div></div>
+          <div class="stat-card"><div class="stat-lbl">Велосипедов</div><div class="stat-val">${db.bikes.length}</div></div>
+          <div class="stat-card"><div class="stat-lbl">АКБ</div><div class="stat-val">${db.batteries.length}</div></div>
+          <div class="stat-card"><div class="stat-lbl">Сообщений</div><div class="stat-val">${db.messages.length}</div></div>
         </div>
         <div class="subtabs">
           <button class="subtab ${adminSubtab==='requests'?'active':''}" onclick="adminSubtab='requests';renderTabContent()">Заявки (${pending.length})</button>
-          <button class="subtab ${adminSubtab==='users'?'active':''}" onclick="adminSubtab='users';renderTabContent()">Пользователи и баны</button>
-          <button class="subtab ${adminSubtab==='bases'?'active':''}" onclick="adminSubtab='bases';renderTabContent()">Базы мастеров</button>
+          <button class="subtab ${adminSubtab==='users'?'active':''}" onclick="adminSubtab='users';renderTabContent()">Пользователи (${db.users.length})</button>
+          <button class="subtab ${adminSubtab==='bases'?'active':''}" onclick="adminSubtab='bases';renderTabContent()">Базы и экспорт</button>
+          <button class="subtab ${adminSubtab==='comms'?'active':''}" onclick="adminSubtab='comms';renderTabContent()">Чаты и рассылки</button>
         </div>
         ${body}
       `;
@@ -1820,13 +2271,112 @@
       toast(status === 'approved' ? 'Мастер одобрен' : 'Заявка отклонена');
     }
 
+    async function approveAllPending() {
+      const pending = db.users.filter(u => u.status === 'pending');
+      if (!pending.length || !confirm(`Одобрить все ${pending.length} заявок?`)) return;
+      await Promise.all(pending.map(u => sb.from('sb_users').update({ status: 'approved' }).eq('id', u.id)));
+      await syncAll(false);
+      toast('Все заявки одобрены');
+    }
+
+    async function adminToggleRole(userId) {
+      const u = getUser(userId);
+      if (!u) return;
+      const nextRole = u.role === 'admin' ? 'master' : 'admin';
+      if (!confirm(nextRole === 'admin' ? `Назначить ${u.name} администратором?` : `Снять права администратора с ${u.name}?`)) return;
+      await sb.from('sb_users').update({ role: nextRole }).eq('id', userId);
+      await syncAll(false);
+      toast(nextRole === 'admin' ? 'Назначен администратором' : 'Права администратора сняты');
+    }
+
+    function openCreateUserModal() {
+      document.getElementById('modalTitle').textContent = 'Создать аккаунт мастера';
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="adminCreateUser(event)">
+          <div class="field"><label>Имя *</label><input class="input" id="admNewName" required placeholder="Например: Дмитрий" /></div>
+          <div class="field"><label>Название сервиса *</label><input class="input" id="admNewService" required placeholder="Смарт Сервис" /></div>
+          <div class="field"><label>Логин *</label><input class="input" id="admNewLogin" required placeholder="dmitry_master" /></div>
+          <div class="field"><label>Пароль *</label><input class="input" id="admNewPass" required minlength="4" placeholder="Минимум 4 символа" /></div>
+          <div class="field"><label>Роль</label><select class="select" id="admNewRole"><option value="master">Мастер</option><option value="admin">Администратор</option></select></div>
+          <button class="btn btn-primary btn-block" type="submit">Создать и одобрить</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    async function adminCreateUser(e) {
+      e.preventDefault();
+      const name = document.getElementById('admNewName').value.trim();
+      const service_name = document.getElementById('admNewService').value.trim();
+      const login = document.getElementById('admNewLogin').value.trim();
+      const password = document.getElementById('admNewPass').value;
+      const role = document.getElementById('admNewRole').value;
+      if (db.users.some(u => u.login.toLowerCase() === login.toLowerCase())) return toast('Такой логин уже занят');
+      const newId = uid('usr');
+      const res = await sb.from('sb_users').insert({
+        id: newId, name, service_name, login, password, role, status: 'approved', ban: null, created_at: Date.now()
+      });
+      if (res.error) return toast('Ошибка: ' + res.error.message);
+      closeModal();
+      await syncAll(false);
+      toast('Аккаунт создан');
+    }
+
+    function openEditUserModal(userId) {
+      const u = getUser(userId);
+      if (!u) return;
+      document.getElementById('modalTitle').textContent = 'Редактировать: ' + u.name;
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="adminSaveUser(event, '${userId}')">
+          <div class="field"><label>Имя *</label><input class="input" id="admEditName" required value="${esc(u.name)}" /></div>
+          <div class="field"><label>Название сервиса *</label><input class="input" id="admEditService" required value="${esc(u.serviceName)}" /></div>
+          <div class="field"><label>Логин *</label><input class="input" id="admEditLogin" required value="${esc(u.login)}" /></div>
+          <div class="field"><label>Новый пароль (оставьте пустым, чтобы не менять)</label><input class="input" id="admEditPass" placeholder="Новый пароль..." /></div>
+          <button class="btn btn-primary btn-block" type="submit">Сохранить изменения</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    async function adminSaveUser(e, userId) {
+      e.preventDefault();
+      const name = document.getElementById('admEditName').value.trim();
+      const service_name = document.getElementById('admEditService').value.trim();
+      const login = document.getElementById('admEditLogin').value.trim();
+      const newPass = document.getElementById('admEditPass').value;
+      if (db.users.some(u => u.id !== userId && u.login.toLowerCase() === login.toLowerCase())) return toast('Этот логин уже занят');
+      const patch = { name, service_name, login };
+      if (newPass) patch.password = newPass;
+      const res = await sb.from('sb_users').update(patch).eq('id', userId);
+      if (res.error) return toast('Ошибка: ' + res.error.message);
+      closeModal();
+      await syncAll(false);
+      toast('Профиль обновлён');
+    }
+
+    async function adminDeleteUser(userId) {
+      const u = getUser(userId);
+      if (!u) return;
+      if (!confirm(`Удалить пользователя ${u.name} (${u.serviceName}) и ВСЕ его велосипеды, АКБ и сообщения? Это действие необратимо.`)) return;
+      await Promise.all([
+        sb.from('sb_bikes').delete().eq('owner_id', userId),
+        sb.from('sb_batteries').delete().eq('owner_id', userId),
+        sb.from('sb_messages').delete().eq('sender_id', userId),
+        sb.from('sb_friend_requests').delete().eq('from_id', userId),
+        sb.from('sb_friend_requests').delete().eq('to_id', userId)
+      ]);
+      await sb.from('sb_users').delete().eq('id', userId);
+      await syncAll(false);
+      toast('Пользователь и его данные удалены');
+    }
+
     function openBanModal(userId) {
       const u = getUser(userId);
       if (!u) return;
       document.getElementById('modalTitle').textContent = 'Забанить: ' + u.name;
       document.getElementById('modalBody').innerHTML = `
-        <form onsubmit="applyBan(event, '${userId}')">
-          <div class="field"><label>Срок блокировки</label><select class="select" id="banDuration">
+        <form onsubmit="applyBan(event, '${userId}', false)">
+          <div class="field"><label>Срок блокировки доступа</label><select class="select" id="banDuration">
             <option value="3600000">На 1 час</option>
             <option value="86400000">На 24 часа</option>
             <option value="259200000">На 3 дня</option>
@@ -1834,30 +2384,153 @@
             <option value="2592000000">На 30 дней</option>
             <option value="permanent">Навсегда</option>
           </select></div>
-          <div class="field"><label>Причина блокировки</label><input class="input" id="banReason" placeholder="Например: Нарушение правил чата" /></div>
+          <div class="field"><label>Причина блокировки</label><input class="input" id="banReason" placeholder="Например: Нарушение правил сервиса" /></div>
           <button class="btn btn-primary btn-block" type="submit">Подтвердить бан</button>
         </form>
       `;
       openModal();
     }
 
-    async function applyBan(e, userId) {
+    function openMuteModal(userId) {
+      const u = getUser(userId);
+      if (!u) return;
+      document.getElementById('modalTitle').textContent = 'Мут в Общем чате: ' + u.name;
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="applyBan(event, '${userId}', true)">
+          <div class="field"><label>Срок мута (база останется доступна)</label><select class="select" id="banDuration">
+            <option value="3600000">На 1 час</option>
+            <option value="86400000">На 24 часа</option>
+            <option value="604800000">На 7 дней</option>
+            <option value="permanent">Навсегда</option>
+          </select></div>
+          <div class="field"><label>Причина</label><input class="input" id="banReason" placeholder="Например: Флуд в чате" /></div>
+          <button class="btn btn-primary btn-block" type="submit">Выдать мут</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    async function applyBan(e, userId, chatMuted = false) {
       e.preventDefault();
       const dur = document.getElementById('banDuration').value;
       const reason = document.getElementById('banReason').value.trim();
       const ban = dur === 'permanent'
-        ? { permanent: true, until: null, reason }
-        : { permanent: false, until: Date.now() + Number(dur), reason };
+        ? { permanent: true, until: null, reason, chatMuted }
+        : { permanent: false, until: Date.now() + Number(dur), reason, chatMuted };
       await sb.from('sb_users').update({ ban }).eq('id', userId);
       closeModal();
       await syncAll(false);
-      toast('Пользователь заблокирован');
+      toast(chatMuted ? 'Пользователю выдан мут в чате' : 'Пользователь заблокирован');
     }
 
     async function unbanUser(userId) {
       await sb.from('sb_users').update({ ban: null }).eq('id', userId);
       await syncAll(false);
-      toast('Блокировка снята');
+      toast('Ограничения сняты');
+    }
+
+    function openAnnouncementModal() {
+      document.getElementById('modalTitle').textContent = '📢 Объявление в Общий чат';
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="sendAnnouncement(event)">
+          <div class="field"><label>Текст объявления *</label><textarea class="textarea" id="annText" required placeholder="Важная информация для всех мастеров..."></textarea></div>
+          <button class="btn btn-primary btn-block" type="submit">Опубликовать объявление</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    async function sendAnnouncement(e) {
+      e.preventDefault();
+      const text = document.getElementById('annText').value.trim();
+      if (!text) return;
+      const me = currentUser();
+      const encoded = encodeMsgData({ body: text, announcement: true });
+      const res = await sb.from('sb_messages').insert({
+        id: uid('msg'), chat_key: 'general', sender_id: me.id, text: encoded, image: null, created_at: Date.now()
+      });
+      if (res.error) return toast('Ошибка: ' + res.error.message);
+      closeModal();
+      await syncAll(false);
+      toast('Объявление опубликовано в Общий чат');
+    }
+
+    function openBroadcastDmModal() {
+      document.getElementById('modalTitle').textContent = '📨 Рассылка в ЛС всем мастерам';
+      document.getElementById('modalBody').innerHTML = `
+        <form onsubmit="sendBroadcastDm(event)">
+          <div class="field"><label>Текст рассылки *</label><textarea class="textarea" id="bcText" required placeholder="Сообщение придёт каждому мастеру в личный чат..."></textarea></div>
+          <button class="btn btn-primary btn-block" type="submit">Отправить всем</button>
+        </form>
+      `;
+      openModal();
+    }
+
+    async function sendBroadcastDm(e) {
+      e.preventDefault();
+      const text = document.getElementById('bcText').value.trim();
+      if (!text) return;
+      const me = currentUser();
+      const targets = db.users.filter(u => u.id !== me.id && u.status === 'approved');
+      if (!targets.length) return toast('Нет других одобренных мастеров');
+      const encoded = encodeMsgData({ body: text, announcement: true });
+      const now = Date.now();
+      await Promise.all(targets.map((u, idx) =>
+        sb.from('sb_messages').insert({
+          id: uid('msg') + '_' + idx,
+          chat_key: dmKey(me.id, u.id),
+          sender_id: me.id,
+          text: encoded,
+          image: null,
+          created_at: now + idx
+        })
+      ));
+      closeModal();
+      await syncAll(false);
+      toast(`Рассылка отправлена (${targets.length} чел.)`);
+    }
+
+    async function adminClearGeneralChat() {
+      if (!confirm('Удалить ВСЕ сообщения в Общем чате? Это действие необратимо.')) return;
+      const res = await sb.from('sb_messages').delete().eq('chat_key', 'general');
+      if (res.error) return toast('Ошибка: ' + res.error.message);
+      await syncAll(false);
+      toast('Общий чат очищен');
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportBackupJson() {
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerDownload(`smart-baza-backup-${stamp}.json`, JSON.stringify(db, null, 2), 'application/json;charset=utf-8');
+      toast('Бэкап JSON скачан');
+    }
+
+    function exportFleetCsv() {
+      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const rows = [['Тип', 'Сервис', 'Мастер', 'Название', 'Номер', 'Статус', 'Маячок', 'Номер маячка', 'Доп. инфо']];
+      db.bikes.forEach(b => {
+        const u = getUser(b.ownerId);
+        rows.push(['Велосипед', u ? u.serviceName : '', u ? u.name : '', b.name, b.serial, b.status, b.hasTracker ? 'Да' : 'Нет', b.trackerNumber, b.notes]);
+      });
+      db.batteries.forEach(a => {
+        const u = getUser(a.ownerId);
+        rows.push(['АКБ', u ? u.serviceName : '', u ? u.name : '', a.name, a.serial, a.status, a.hasTracker ? 'Да' : 'Нет', a.trackerNumber, a.specs]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(q).join(';')).join('\r\n');
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerDownload(`smart-baza-fleet-${stamp}.csv`, csv, 'text/csv;charset=utf-8');
+      toast('Таблица Excel (CSV) скачана');
     }
 
     function openModal() { document.getElementById('modalBackdrop').classList.remove('hidden'); }
