@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-baza-pwa-v2';
+const CACHE_NAME = 'smart-baza-pwa-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -21,7 +21,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Always go straight to network for Supabase API calls
-  if (url.hostname.includes('supabase.co')) return;
+  if (url.hostname.includes('supabase.co') || url.pathname.startsWith('/sb/')) return;
 
   event.respondWith(
     fetch(req)

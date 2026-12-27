@@ -701,7 +701,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const SUPABASE_URL = 'https://oszpeflpugmugrkbvywr.supabase.co';
+    const SUPABASE_URL = location.hostname.endsWith('github.io') ? 'https://oszpeflpugmugrkbvywr.supabase.co' : (location.origin + '/sb');
     const SUPABASE_KEY = 'sb_publishable_RI_M18oiQP8uBYhFMnSGpg_Wg_F_Mba';
     // Встроенный клиент Supabase REST API (работает без внешних CDN и не зависает на iPhone/Safari)
     function createRestClient(url, key) {
